@@ -134,10 +134,6 @@ public class ViewDashboardInteractor implements ViewDashboardInputBoundary {
         if (user.getUserId().equals(me)) {
             return "You";
         }
-        String first = user.getFirstName();
-        if (first != null && !first.isBlank()) {
-            return first;
-        }
         return user.getUsername();
     }
 
