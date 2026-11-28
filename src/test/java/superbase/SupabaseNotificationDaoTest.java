@@ -142,6 +142,32 @@ class SupabaseNotificationDaoTest {
         assertTrue(jdbc.connectionClosed);
     }
 
+    @Test
+    void getUnreadSqlFailureClosesResources() {
+        JdbcFixture jdbc = new JdbcFixture();
+        jdbc.failure = new SQLException("Read failed.");
+
+        SQLException thrown = assertThrows(SQLException.class,
+                () -> jdbc.dao().getUnread(RECEIVER));
+
+        assertEquals("Read failed.", thrown.getMessage());
+        assertTrue(jdbc.statementClosed);
+        assertTrue(jdbc.connectionClosed);
+    }
+
+    @Test
+    void markReadSqlFailureClosesResources() {
+        JdbcFixture jdbc = new JdbcFixture();
+        jdbc.failure = new SQLException("Update failed.");
+
+        SQLException thrown = assertThrows(SQLException.class,
+                () -> jdbc.dao().markRead(NOTIFICATION, RECEIVER));
+
+        assertEquals("Update failed.", thrown.getMessage());
+        assertTrue(jdbc.statementClosed);
+        assertTrue(jdbc.connectionClosed);
+    }
+
     private static final class JdbcFixture {
         String sql;
         final Map<Integer, Object> parameters = new HashMap<>();

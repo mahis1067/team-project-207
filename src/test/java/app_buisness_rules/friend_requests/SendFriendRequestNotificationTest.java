@@ -62,12 +62,38 @@ class SendFriendRequestNotificationTest {
     assertNull(presenter.failure);
   }
 
+  @Test
+  void duplicateFriendRequestDoesNotPublishSecondNotification() {
+    FakeFriendshipDataAccess dataAccess = new FakeFriendshipDataAccess();
+    FakeNotifications notifications = new FakeNotifications();
+    RecordingPresenter presenter = new RecordingPresenter();
+    UUID senderId = UUID.randomUUID();
+
+    SendFriendRequestInteractor interactor =
+        new SendFriendRequestInteractor(dataAccess, presenter, notifications);
+    SendFriendRequestInputData input =
+        new SendFriendRequestInputData(senderId, "receiver");
+
+    interactor.execute(input);
+    assertNotNull(presenter.success);
+    assertEquals(1, dataAccess.saveCount);
+    assertEquals(1, notifications.sentCount);
+
+    interactor.execute(input);
+
+    assertEquals(1, dataAccess.saveCount);
+    assertEquals(1, notifications.sentCount);
+    assertEquals("A friendship or friend request already exists.",
+        presenter.failure);
+  }
+
   private static class FakeFriendshipDataAccess
       implements SendFriendRequestDataAccessInterface {
 
     private final User receiver = new User(
         UUID.randomUUID(), "receiver", "", "", "", new ArrayList<>());
     private Friendship savedFriendship;
+    private int saveCount;
     private boolean failOnSave;
 
     @Override
@@ -77,7 +103,7 @@ class SendFriendRequestNotificationTest {
 
     @Override
     public Friendship getFriendship(UUID senderId, UUID receiverId) {
-      return null;
+      return savedFriendship;
     }
 
     @Override
@@ -86,6 +112,7 @@ class SendFriendRequestNotificationTest {
         throw new IllegalStateException("Friendship save failed.");
       }
       savedFriendship = friendship;
+      saveCount++;
     }
   }
 
