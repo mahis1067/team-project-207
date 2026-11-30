@@ -14,8 +14,18 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests for {@link NotificationsView}: the empty state, the pending count,
+ * the "Earlier" section, and which screen each button opens.
+ */
 class NotificationsViewTest {
 
+    /**
+     * A new page has no pending notifications and shows the
+     * "You're all caught up." message.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void emptyPageShowsCaughtUpMessage() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -29,6 +39,11 @@ class NotificationsViewTest {
         });
     }
 
+    /**
+     * Adding a notification hides the "You're all caught up." message.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void addingNotificationHidesCaughtUpMessage() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -41,26 +56,52 @@ class NotificationsViewTest {
         });
     }
 
+    /**
+     * Clicking Accept on a friend request opens the Friends screen.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void acceptFriendRequestOpensFriends() throws Exception {
         assertButtonOpens(true, "Accept", ViewNames.FRIENDS);
     }
 
+    /**
+     * Clicking Deny on a friend request opens the Friends screen.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void denyFriendRequestOpensFriends() throws Exception {
         assertButtonOpens(true, "Deny", ViewNames.FRIENDS);
     }
 
+    /**
+     * Clicking Confirm on an expense opens the Expense screen.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void confirmExpenseOpensExpense() throws Exception {
         assertButtonOpens(false, "Confirm", ViewNames.EXPENSE);
     }
 
+    /**
+     * Clicking Deny on an expense opens the Expense screen.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void denyExpenseOpensExpense() throws Exception {
         assertButtonOpens(false, "Deny", ViewNames.EXPENSE);
     }
 
+    /**
+     * Only friend requests and expenses count as pending; notifications
+     * under "Earlier" do not.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void pendingCountIgnoresEarlierNotifications() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -75,6 +116,12 @@ class NotificationsViewTest {
         });
     }
 
+    /**
+     * The "Earlier" heading is hidden until an earlier notification is
+     * added.
+     *
+     * @throws Exception if the Swing thread is interrupted
+     */
     @Test
     void earlierHeadingAppearsOnlyAfterEarlierNotification()
             throws Exception {
@@ -92,6 +139,12 @@ class NotificationsViewTest {
     /**
      * Adds one friend request or expense, clicks a button on it and
      * checks which screen opens.
+     *
+     * @param friendRequest true to add a friend request, false for an
+     *                      expense
+     * @param buttonText the text of the button to click
+     * @param expectedView the screen that should open
+     * @throws Exception if the Swing thread is interrupted
      */
     private static void assertButtonOpens(boolean friendRequest,
                                           String buttonText,
@@ -115,6 +168,13 @@ class NotificationsViewTest {
         });
     }
 
+    /**
+     * Searches a component and everything inside it for a button.
+     *
+     * @param component where to start searching
+     * @param text the button's text
+     * @return the button, or null if there is none
+     */
     private static JButton findButton(Component component, String text) {
         if (component instanceof JButton button
                 && text.equals(button.getText())) {
@@ -131,6 +191,13 @@ class NotificationsViewTest {
         return null;
     }
 
+    /**
+     * Searches a component and everything inside it for a label.
+     *
+     * @param component where to start searching
+     * @param text the label's text
+     * @return the label, or null if there is none
+     */
     private static JLabel findLabel(Component component, String text) {
         if (component instanceof JLabel label
                 && text.equals(label.getText())) {
