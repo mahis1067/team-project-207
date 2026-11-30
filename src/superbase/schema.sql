@@ -20,6 +20,15 @@ create table if not exists friendships (
     check (requested_by <> sent_to)
 );
 
+-- Upgrade databases created with the former SENT_REQUEST status.
+alter table friendships drop constraint if exists friendships_status_check;
+update friendships
+set status = 'PENDING'
+where status = 'SENT_REQUEST';
+alter table friendships
+    add constraint friendships_status_check
+    check (status in ('PENDING', 'ADDED'));
+
 create table if not exists groups (
     id uuid primary key default gen_random_uuid(),
     name text not null,
