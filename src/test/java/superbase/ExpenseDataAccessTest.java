@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import app_buisness_rules.individual_expenses.AddIndExpenseInteractor;
+import app_business_rules.individual_expenses.AddIndExpenseInteractor;
 import entities.users.User;
 import interface_adapters.individual_expenses.AddIndExpenseController;
 import interface_adapters.individual_expenses.AddIndExpensePresenter;

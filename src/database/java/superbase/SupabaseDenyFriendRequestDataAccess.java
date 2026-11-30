@@ -1,6 +1,6 @@
 package superbase;
 
-import app_buisness_rules.friend_requests.DenyFriendRequestDataAccessInterface;
+import app_business_rules.friend_requests.DenyFriendRequestDataAccessInterface;
 import entities.users.Friendship;
 import entities.users.FriendshipStatus;
 import entities.users.User;

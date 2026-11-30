@@ -60,7 +60,7 @@
                         </goals>
                         <configuration>
                             <sources>
-                                <source>src/app_buisness_rules/java</source>
+                                <source>src/app_business_rules/java</source>
                             </sources>
                         </configuration>
                     </execution>

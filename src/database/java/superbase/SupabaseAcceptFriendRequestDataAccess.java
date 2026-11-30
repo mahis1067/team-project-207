@@ -1,6 +1,6 @@
 package superbase;
 
-import app_buisness_rules.friend_requests.AcceptFriendRequestDataAccessInterface;
+import app_business_rules.friend_requests.AcceptFriendRequestDataAccessInterface;
 import java.sql.SQLException;
 import java.util.UUID;
 

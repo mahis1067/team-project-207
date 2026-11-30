@@ -1,7 +1,7 @@
 package interface_adapters.friend_requests;
 
-import app_buisness_rules.friend_requests.SendFriendRequestInputBoundary;
-import app_buisness_rules.friend_requests.SendFriendRequestInputData;
+import app_business_rules.friend_requests.SendFriendRequestInputBoundary;
+import app_business_rules.friend_requests.SendFriendRequestInputData;
 import java.util.UUID;
 
 /** Controller for sending a friend request. */
