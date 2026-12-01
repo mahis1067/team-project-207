@@ -16,8 +16,7 @@ public class DenyFriendRequestInteractor implements DenyFriendRequestInputBounda
    * @param presenter output presenter
    */
   public DenyFriendRequestInteractor(
-      DenyFriendRequestDataAccessInterface dataAccess,
-      DenyFriendRequestOutputBoundary presenter) {
+      DenyFriendRequestDataAccessInterface dataAccess, DenyFriendRequestOutputBoundary presenter) {
     this(dataAccess, presenter, null);
   }
 
@@ -48,22 +47,18 @@ public class DenyFriendRequestInteractor implements DenyFriendRequestInputBounda
       return;
     }
     try {
-      Friendship friendship =
-          dataAccess.getFriendship(input.userId(), input.requesterId());
+      Friendship friendship = dataAccess.getFriendship(input.userId(), input.requesterId());
       if (friendship == null) {
         presenter.prepareFailView("Friend request not found.");
         return;
       }
-      if (friendship.getStatus()
-          != entities.users.FriendshipStatus.SENT_REQUEST) {
+      if (friendship.getStatus() != entities.users.FriendshipStatus.SENT_REQUEST) {
         presenter.prepareFailView("Friend request is not pending.");
         return;
       }
 
-      if (!dataAccess.deleteFriendship(
-          input.userId(), input.requesterId())) {
-        presenter.prepareFailView(
-            "Friend request was already handled.");
+      if (!dataAccess.deleteFriendship(input.userId(), input.requesterId())) {
+        presenter.prepareFailView("Friend request was already handled.");
         return;
       }
 
@@ -72,15 +67,14 @@ public class DenyFriendRequestInteractor implements DenyFriendRequestInputBounda
           notifications.friendRequestDenied(input.userId(), input.requesterId());
         } catch (RuntimeException notificationFailure) {
           // Friendship was deleted; notification delivery is best-effort.
-          java.util.logging.Logger.getLogger(
-              DenyFriendRequestInteractor.class.getName())
-              .log(java.util.logging.Level.WARNING,
+          java.util.logging.Logger.getLogger(DenyFriendRequestInteractor.class.getName())
+              .log(
+                  java.util.logging.Level.WARNING,
                   "Friend request denied, but notification publishing failed.",
                   notificationFailure);
         }
       }
-      presenter.prepareSuccessView(
-          new DenyFriendRequestOutputData(input.requesterId()));
+      presenter.prepareSuccessView(new DenyFriendRequestOutputData(input.requesterId()));
     } catch (RuntimeException exception) {
       presenter.prepareFailView(exception.getMessage());
     }

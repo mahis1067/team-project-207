@@ -45,8 +45,7 @@ class DenyFriendRequestNotificationTest {
     RecordingPresenter presenter = new RecordingPresenter();
 
     new DenyFriendRequestInteractor(dataAccess, presenter, notifications)
-        .execute(new DenyFriendRequestInputData(
-            UUID.randomUUID(), UUID.randomUUID()));
+        .execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID()));
 
     assertEquals(0, notifications.deniedCount);
     assertNull(presenter.success);
@@ -93,8 +92,7 @@ class DenyFriendRequestNotificationTest {
 
   @Test
   void acceptedFriendshipCannotBeDenied() {
-    FakeFriendshipDataAccess dataAccess =
-        new FakeFriendshipDataAccess();
+    FakeFriendshipDataAccess dataAccess = new FakeFriendshipDataAccess();
     FakeNotifications notifications = new FakeNotifications();
     RecordingPresenter presenter = new RecordingPresenter();
     UUID userId = UUID.randomUUID();
@@ -103,10 +101,8 @@ class DenyFriendRequestNotificationTest {
     dataAccess.friendship = pendingFriendship(userId, requesterId);
     dataAccess.friendship.accept();
 
-    new DenyFriendRequestInteractor(
-        dataAccess, presenter, notifications)
-        .execute(new DenyFriendRequestInputData(
-            userId, requesterId));
+    new DenyFriendRequestInteractor(dataAccess, presenter, notifications)
+        .execute(new DenyFriendRequestInputData(userId, requesterId));
 
     assertNull(dataAccess.deletedUserId);
     assertEquals(0, notifications.deniedCount);
@@ -116,8 +112,7 @@ class DenyFriendRequestNotificationTest {
 
   @Test
   void concurrentDeletionDoesNotPublishNotification() {
-    FakeFriendshipDataAccess dataAccess =
-        new FakeFriendshipDataAccess();
+    FakeFriendshipDataAccess dataAccess = new FakeFriendshipDataAccess();
     FakeNotifications notifications = new FakeNotifications();
     RecordingPresenter presenter = new RecordingPresenter();
     UUID userId = UUID.randomUUID();
@@ -126,30 +121,21 @@ class DenyFriendRequestNotificationTest {
     dataAccess.friendship = pendingFriendship(userId, requesterId);
     dataAccess.noRowsDeleted = true;
 
-    new DenyFriendRequestInteractor(
-        dataAccess, presenter, notifications)
-        .execute(new DenyFriendRequestInputData(
-            userId, requesterId));
+    new DenyFriendRequestInteractor(dataAccess, presenter, notifications)
+        .execute(new DenyFriendRequestInputData(userId, requesterId));
 
     assertEquals(0, notifications.deniedCount);
     assertNull(presenter.success);
-    assertEquals(
-        "Friend request was already handled.",
-        presenter.failure);
+    assertEquals("Friend request was already handled.", presenter.failure);
   }
 
-  private static Friendship pendingFriendship(
-      UUID userId, UUID requesterId) {
-    User requester = new User(
-        requesterId, "", "", "", "", new ArrayList<>());
-    User receiver = new User(
-        userId, "", "", "", "", new ArrayList<>());
-    return new Friendship(
-        requester, receiver, FriendshipStatus.SENT_REQUEST, null);
+  private static Friendship pendingFriendship(UUID userId, UUID requesterId) {
+    User requester = new User(requesterId, "", "", "", "", new ArrayList<>());
+    User receiver = new User(userId, "", "", "", "", new ArrayList<>());
+    return new Friendship(requester, receiver, FriendshipStatus.SENT_REQUEST, null);
   }
 
-  private static class FakeFriendshipDataAccess
-      implements DenyFriendRequestDataAccessInterface {
+  private static class FakeFriendshipDataAccess implements DenyFriendRequestDataAccessInterface {
 
     private Friendship friendship;
     private UUID deletedUserId;
@@ -203,8 +189,7 @@ class DenyFriendRequestNotificationTest {
     }
   }
 
-  private static class RecordingPresenter
-      implements DenyFriendRequestOutputBoundary {
+  private static class RecordingPresenter implements DenyFriendRequestOutputBoundary {
 
     private DenyFriendRequestOutputData success;
     private String failure;

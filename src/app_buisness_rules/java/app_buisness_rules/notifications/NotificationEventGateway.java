@@ -6,8 +6,8 @@ import java.util.UUID;
 /**
  * Application boundary for publishing notification-worthy business events.
  *
- * <p>The implementation is responsible for mapping these events to
- * notification entities and persisting them.
+ * <p>The implementation is responsible for mapping these events to notification entities and
+ * persisting them.
  */
 public interface NotificationEventGateway {
 

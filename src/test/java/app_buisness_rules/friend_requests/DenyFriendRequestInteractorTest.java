@@ -17,8 +17,7 @@ class DenyFriendRequestInteractorTest {
   void executeDeletesFriendshipAndPresentsSuccess() {
     InMemoryDataAccess dataAccess = new InMemoryDataAccess();
     RecordingPresenter presenter = new RecordingPresenter();
-    DenyFriendRequestInteractor interactor =
-        new DenyFriendRequestInteractor(dataAccess, presenter);
+    DenyFriendRequestInteractor interactor = new DenyFriendRequestInteractor(dataAccess, presenter);
     UUID userId = UUID.randomUUID();
     UUID requesterId = UUID.randomUUID();
     dataAccess.friendship = pendingFriendship(userId, requesterId);
@@ -35,11 +34,9 @@ class DenyFriendRequestInteractorTest {
   void executeRejectsMissingUserId() {
     InMemoryDataAccess dataAccess = new InMemoryDataAccess();
     RecordingPresenter presenter = new RecordingPresenter();
-    DenyFriendRequestInteractor interactor =
-        new DenyFriendRequestInteractor(dataAccess, presenter);
+    DenyFriendRequestInteractor interactor = new DenyFriendRequestInteractor(dataAccess, presenter);
 
-    interactor.execute(
-        new DenyFriendRequestInputData(null, UUID.randomUUID()));
+    interactor.execute(new DenyFriendRequestInputData(null, UUID.randomUUID()));
 
     assertNull(dataAccess.deletedUserId);
     assertEquals("User id is required.", presenter.failureMessage);
@@ -50,8 +47,7 @@ class DenyFriendRequestInteractorTest {
   void executeRejectsMissingRequesterId() {
     InMemoryDataAccess dataAccess = new InMemoryDataAccess();
     RecordingPresenter presenter = new RecordingPresenter();
-    DenyFriendRequestInteractor interactor =
-        new DenyFriendRequestInteractor(dataAccess, presenter);
+    DenyFriendRequestInteractor interactor = new DenyFriendRequestInteractor(dataAccess, presenter);
 
     interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), null));
 
@@ -64,11 +60,9 @@ class DenyFriendRequestInteractorTest {
   void executePresentsNotFoundFailure() {
     InMemoryDataAccess dataAccess = new InMemoryDataAccess();
     RecordingPresenter presenter = new RecordingPresenter();
-    DenyFriendRequestInteractor interactor =
-        new DenyFriendRequestInteractor(dataAccess, presenter);
+    DenyFriendRequestInteractor interactor = new DenyFriendRequestInteractor(dataAccess, presenter);
 
-    interactor.execute(
-        new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID()));
+    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID()));
 
     assertNull(dataAccess.deletedUserId);
     assertEquals("Friend request not found.", presenter.failureMessage);
@@ -87,29 +81,24 @@ class DenyFriendRequestInteractorTest {
               }
 
               @Override
-              public boolean deleteFriendship(
-                  UUID userId, UUID requesterId) {
+              public boolean deleteFriendship(UUID userId, UUID requesterId) {
                 return true;
               }
             },
             presenter);
 
-    interactor.execute(
-        new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID()));
+    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID()));
 
     assertEquals("Database unavailable.", presenter.failureMessage);
   }
 
-  private static Friendship pendingFriendship(
-      UUID userId, UUID requesterId) {
+  private static Friendship pendingFriendship(UUID userId, UUID requesterId) {
     User requester = new User(requesterId, "", "", "", "", new ArrayList<>());
     User receiver = new User(userId, "", "", "", "", new ArrayList<>());
-    return new Friendship(
-        requester, receiver, FriendshipStatus.SENT_REQUEST, null);
+    return new Friendship(requester, receiver, FriendshipStatus.SENT_REQUEST, null);
   }
 
-  private static class InMemoryDataAccess
-      implements DenyFriendRequestDataAccessInterface {
+  private static class InMemoryDataAccess implements DenyFriendRequestDataAccessInterface {
     private Friendship friendship;
     private UUID deletedUserId;
     private UUID deletedRequesterId;
@@ -127,8 +116,7 @@ class DenyFriendRequestInteractorTest {
     }
   }
 
-  private static class RecordingPresenter
-      implements DenyFriendRequestOutputBoundary {
+  private static class RecordingPresenter implements DenyFriendRequestOutputBoundary {
     private DenyFriendRequestOutputData output;
     private String failureMessage;
 

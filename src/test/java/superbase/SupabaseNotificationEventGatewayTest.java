@@ -29,8 +29,7 @@ class SupabaseNotificationEventGatewayTest {
     UUID sender = UUID.randomUUID();
     UUID receiver = UUID.randomUUID();
 
-    new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("test-sender"))
+    new SupabaseNotificationEventGateway(sink, id -> Optional.of("test-sender"))
         .friendRequestSent(sender, receiver);
 
     assertEquals(1, sink.count);
@@ -38,8 +37,7 @@ class SupabaseNotificationEventGatewayTest {
     assertEquals(receiver, sink.receiver);
     assertEquals("NEW_FRIEND_REQUEST", sink.type);
     assertTrue(sink.payload.contains(sender.toString()));
-    assertTrue(sink.payload.contains(
-        "\"senderUsername\":\"test-sender\""));
+    assertTrue(sink.payload.contains("\"senderUsername\":\"test-sender\""));
   }
 
   @Test
@@ -48,16 +46,14 @@ class SupabaseNotificationEventGatewayTest {
     UUID denier = UUID.randomUUID();
     UUID requester = UUID.randomUUID();
 
-    new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("test-sender"))
+    new SupabaseNotificationEventGateway(sink, id -> Optional.of("test-sender"))
         .friendRequestDenied(denier, requester);
 
     assertEquals(denier, sink.sender);
     assertEquals(requester, sink.receiver);
     assertEquals("FRIEND_REQUEST_DENIED", sink.type);
     assertEquals(1, sink.count);
-    assertTrue(sink.payload.contains(
-        "\"senderUsername\":\"test-sender\""));
+    assertTrue(sink.payload.contains("\"senderUsername\":\"test-sender\""));
   }
 
   @Test
@@ -66,13 +62,19 @@ class SupabaseNotificationEventGatewayTest {
     User payer = user("payer");
     User other = user("other");
     UUID expenseId = UUID.randomUUID();
-    Expense expense = new Expense(
-        expenseId, "Pizza \"night\"\nwith friends", 12.50,
-        payer, payer, List.of(payer, other),
-        LocalDateTime.now(), "pending");
+    Expense expense =
+        new Expense(
+            expenseId,
+            "Pizza \"night\"\nwith friends",
+            12.50,
+            payer,
+            payer,
+            List.of(payer, other),
+            LocalDateTime.now(),
+            "pending");
 
-    new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("test-sender")).expenseAdded(expense);
+    new SupabaseNotificationEventGateway(sink, id -> Optional.of("test-sender"))
+        .expenseAdded(expense);
 
     assertEquals(1, sink.count);
     assertEquals(payer.getUserId(), sink.sender);
@@ -87,8 +89,7 @@ class SupabaseNotificationEventGatewayTest {
 
     assertTrue(notification instanceof NotifNewExpenseAdded);
 
-    NotifNewExpenseAdded mapped =
-        (NotifNewExpenseAdded) notification;
+    NotifNewExpenseAdded mapped = (NotifNewExpenseAdded) notification;
 
     assertEquals(payer.getUsername(), mapped.getSenderUsername());
     assertEquals(expenseId, mapped.getExpenseId());
@@ -106,12 +107,13 @@ class SupabaseNotificationEventGatewayTest {
         new SupabaseNotificationEventGateway(
             (sender, receiver, type, payload) -> {
               throw new SQLException("Database unavailable.");
-            }, id -> Optional.of("test-sender"));
+            },
+            id -> Optional.of("test-sender"));
 
-    IllegalStateException failure = assertThrows(
-        IllegalStateException.class,
-        () -> gateway.friendRequestSent(
-            UUID.randomUUID(), UUID.randomUUID()));
+    IllegalStateException failure =
+        assertThrows(
+            IllegalStateException.class,
+            () -> gateway.friendRequestSent(UUID.randomUUID(), UUID.randomUUID()));
 
     assertNotNull(failure.getCause());
     assertTrue(failure.getCause() instanceof SQLException);
@@ -121,15 +123,22 @@ class SupabaseNotificationEventGatewayTest {
   void invalidExpenseDoesNotWriteNotification() {
     RecordingSink sink = new RecordingSink();
     User payer = user("payer");
-    Expense expense = new Expense(
-        UUID.randomUUID(), "Invalid", 5,
-        payer, payer, List.of(payer, payer),
-        LocalDateTime.now(), "pending");
+    Expense expense =
+        new Expense(
+            UUID.randomUUID(),
+            "Invalid",
+            5,
+            payer,
+            payer,
+            List.of(payer, payer),
+            LocalDateTime.now(),
+            "pending");
 
-    assertThrows(IllegalArgumentException.class,
-        () -> new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("test-sender"))
-            .expenseAdded(expense));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new SupabaseNotificationEventGateway(sink, id -> Optional.of("test-sender"))
+                .expenseAdded(expense));
 
     assertEquals(0, sink.count);
   }
@@ -138,24 +147,17 @@ class SupabaseNotificationEventGatewayTest {
   void invalidFriendRequestUsersDoNotPublish() {
     RecordingSink sink = new RecordingSink();
     SupabaseNotificationEventGateway gateway =
-        new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("test-sender"));
+        new SupabaseNotificationEventGateway(sink, id -> Optional.of("test-sender"));
 
     UUID user = UUID.randomUUID();
 
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestSent(null, user));
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestSent(user, null));
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestSent(user, user));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestSent(null, user));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestSent(user, null));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestSent(user, user));
 
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestDenied(null, user));
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestDenied(user, null));
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestDenied(user, user));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestDenied(null, user));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestDenied(user, null));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestDenied(user, user));
 
     assertEquals(0, sink.count);
   }
@@ -167,15 +169,22 @@ class SupabaseNotificationEventGatewayTest {
     User first = user("first");
     User second = user("second");
 
-    Expense expense = new Expense(
-        UUID.randomUUID(), "Invalid participants", 15.0,
-        payer, payer, List.of(first, second),
-        LocalDateTime.now(), "pending");
+    Expense expense =
+        new Expense(
+            UUID.randomUUID(),
+            "Invalid participants",
+            15.0,
+            payer,
+            payer,
+            List.of(first, second),
+            LocalDateTime.now(),
+            "pending");
 
-    assertThrows(IllegalArgumentException.class,
-        () -> new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("test-sender"))
-            .expenseAdded(expense));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new SupabaseNotificationEventGateway(sink, id -> Optional.of("test-sender"))
+                .expenseAdded(expense));
 
     assertEquals(0, sink.count);
   }
@@ -186,13 +195,18 @@ class SupabaseNotificationEventGatewayTest {
     User payer = user("payer");
     User other = user("other");
 
-    Expense expense = new Expense(
-        UUID.randomUUID(), "Path \\ receipt" + (char) 1,
-        20.0, payer, payer, List.of(payer, other),
-        LocalDateTime.now(), "pending");
+    Expense expense =
+        new Expense(
+            UUID.randomUUID(),
+            "Path \\ receipt" + (char) 1,
+            20.0,
+            payer,
+            payer,
+            List.of(payer, other),
+            LocalDateTime.now(),
+            "pending");
 
-    new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("test-sender"))
+    new SupabaseNotificationEventGateway(sink, id -> Optional.of("test-sender"))
         .expenseAdded(expense);
 
     assertEquals(1, sink.count);
@@ -205,12 +219,11 @@ class SupabaseNotificationEventGatewayTest {
   void missingSenderUsernameDoesNotPublish() {
     RecordingSink sink = new RecordingSink();
     SupabaseNotificationEventGateway gateway =
-        new SupabaseNotificationEventGateway(
-            sink, id -> Optional.empty());
+        new SupabaseNotificationEventGateway(sink, id -> Optional.empty());
 
-    assertThrows(IllegalStateException.class,
-        () -> gateway.friendRequestSent(
-            UUID.randomUUID(), UUID.randomUUID()));
+    assertThrows(
+        IllegalStateException.class,
+        () -> gateway.friendRequestSent(UUID.randomUUID(), UUID.randomUUID()));
 
     assertEquals(0, sink.count);
   }
@@ -219,12 +232,11 @@ class SupabaseNotificationEventGatewayTest {
   void blankSenderUsernameDoesNotPublish() {
     RecordingSink sink = new RecordingSink();
     SupabaseNotificationEventGateway gateway =
-        new SupabaseNotificationEventGateway(
-            sink, id -> Optional.of("   "));
+        new SupabaseNotificationEventGateway(sink, id -> Optional.of("   "));
 
-    assertThrows(IllegalStateException.class,
-        () -> gateway.friendRequestDenied(
-            UUID.randomUUID(), UUID.randomUUID()));
+    assertThrows(
+        IllegalStateException.class,
+        () -> gateway.friendRequestDenied(UUID.randomUUID(), UUID.randomUUID()));
 
     assertEquals(0, sink.count);
   }
@@ -235,14 +247,16 @@ class SupabaseNotificationEventGatewayTest {
     SQLException cause = new SQLException("Lookup unavailable.");
 
     SupabaseNotificationEventGateway gateway =
-        new SupabaseNotificationEventGateway(sink, id -> {
-          throw cause;
-        });
+        new SupabaseNotificationEventGateway(
+            sink,
+            id -> {
+              throw cause;
+            });
 
-    IllegalStateException failure = assertThrows(
-        IllegalStateException.class,
-        () -> gateway.friendRequestSent(
-            UUID.randomUUID(), UUID.randomUUID()));
+    IllegalStateException failure =
+        assertThrows(
+            IllegalStateException.class,
+            () -> gateway.friendRequestSent(UUID.randomUUID(), UUID.randomUUID()));
 
     assertEquals(cause, failure.getCause());
     assertEquals(0, sink.count);
@@ -255,18 +269,19 @@ class SupabaseNotificationEventGatewayTest {
     UUID receiver = UUID.randomUUID();
 
     SupabaseNotificationEventGateway gateway =
-        new SupabaseNotificationEventGateway(sink, id -> {
-          assertEquals(sender, id);
-          return Optional.of("Alice \"A\"\\test");
-        });
+        new SupabaseNotificationEventGateway(
+            sink,
+            id -> {
+              assertEquals(sender, id);
+              return Optional.of("Alice \"A\"\\test");
+            });
 
     gateway.friendRequestSent(sender, receiver);
 
     assertEquals(1, sink.count);
     assertEquals(sender, sink.sender);
     assertEquals(receiver, sink.receiver);
-    assertTrue(sink.payload.contains(
-        "\"senderUsername\":\"Alice \\\"A\\\"\\\\test\""));
+    assertTrue(sink.payload.contains("\"senderUsername\":\"Alice \\\"A\\\"\\\\test\""));
   }
 
   @Test
@@ -274,17 +289,17 @@ class SupabaseNotificationEventGatewayTest {
     RecordingSink sink = new RecordingSink();
 
     SupabaseNotificationEventGateway gateway =
-        new SupabaseNotificationEventGateway(sink, id -> {
-          throw new AssertionError("Unexpected username lookup.");
-        });
+        new SupabaseNotificationEventGateway(
+            sink,
+            id -> {
+              throw new AssertionError("Unexpected username lookup.");
+            });
 
     UUID user = UUID.randomUUID();
 
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestSent(user, user));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestSent(user, user));
 
-    assertThrows(IllegalArgumentException.class,
-        () -> gateway.friendRequestDenied(null, user));
+    assertThrows(IllegalArgumentException.class, () -> gateway.friendRequestDenied(null, user));
 
     assertEquals(0, sink.count);
   }
@@ -295,22 +310,19 @@ class SupabaseNotificationEventGatewayTest {
     UUID sender = UUID.randomUUID();
     UUID receiver = UUID.randomUUID();
 
-    new SupabaseNotificationEventGateway(
-        sink, id -> Optional.of("alice"))
+    new SupabaseNotificationEventGateway(sink, id -> Optional.of("alice"))
         .friendRequestSent(sender, receiver);
 
     Notification notification = mapCapturedNotification(sink);
 
     assertTrue(notification instanceof NotifNewFriendRequest);
 
-    NotifNewFriendRequest request =
-        (NotifNewFriendRequest) notification;
+    NotifNewFriendRequest request = (NotifNewFriendRequest) notification;
 
     assertEquals("alice", request.getSenderUsername());
     assertEquals(sender, request.getSenderId());
     assertEquals(receiver, request.getReceiverId());
-    assertEquals("alice sent you a friend request.",
-        request.getMessage());
+    assertEquals("alice sent you a friend request.", request.getMessage());
   }
 
   @Test
@@ -319,22 +331,19 @@ class SupabaseNotificationEventGatewayTest {
     UUID denier = UUID.randomUUID();
     UUID requester = UUID.randomUUID();
 
-    new SupabaseNotificationEventGateway(
-        sink, id -> Optional.of("bob"))
+    new SupabaseNotificationEventGateway(sink, id -> Optional.of("bob"))
         .friendRequestDenied(denier, requester);
 
     Notification notification = mapCapturedNotification(sink);
 
     assertTrue(notification instanceof NotifFriendRequestDenied);
 
-    NotifFriendRequestDenied denied =
-        (NotifFriendRequestDenied) notification;
+    NotifFriendRequestDenied denied = (NotifFriendRequestDenied) notification;
 
     assertEquals("bob", denied.getSenderUsername());
     assertEquals(denier, denied.getSenderId());
     assertEquals(requester, denied.getReceiverId());
-    assertEquals("bob denied your friend request.",
-        denied.getMessage());
+    assertEquals("bob denied your friend request.", denied.getMessage());
   }
 
   @Test
@@ -342,41 +351,29 @@ class SupabaseNotificationEventGatewayTest {
     RecordingSink sink = new RecordingSink();
     String username = "Alice \"A\"\\test\nUnicode: 中文";
 
-    new SupabaseNotificationEventGateway(
-        sink, id -> Optional.of(username))
-        .friendRequestSent(
-            UUID.randomUUID(), UUID.randomUUID());
+    new SupabaseNotificationEventGateway(sink, id -> Optional.of(username))
+        .friendRequestSent(UUID.randomUUID(), UUID.randomUUID());
 
     Notification notification = mapCapturedNotification(sink);
 
     assertTrue(notification instanceof NotifNewFriendRequest);
 
-    NotifNewFriendRequest request =
-        (NotifNewFriendRequest) notification;
+    NotifNewFriendRequest request = (NotifNewFriendRequest) notification;
 
     assertEquals(username, request.getSenderUsername());
   }
 
-  private static Notification mapCapturedNotification(
-      RecordingSink sink) {
+  private static Notification mapCapturedNotification(RecordingSink sink) {
     assertEquals(1, sink.count);
 
     UUID notificationId = UUID.randomUUID();
-    Instant createdAt =
-        Instant.parse("2026-11-30T12:00:00Z");
+    Instant createdAt = Instant.parse("2026-11-30T12:00:00Z");
 
     SupabaseNotificationDao.NotificationRow row =
         new SupabaseNotificationDao.NotificationRow(
-            notificationId,
-            sink.sender,
-            sink.type,
-            sink.payload,
-            sink.receiver,
-            false,
-            createdAt);
+            notificationId, sink.sender, sink.type, sink.payload, sink.receiver, false, createdAt);
 
-    Notification notification =
-        NotificationRowMapper.toEntity(row);
+    Notification notification = NotificationRowMapper.toEntity(row);
 
     assertEquals(notificationId, notification.getId());
     assertEquals(createdAt, notification.getCreatedAt());
@@ -386,13 +383,10 @@ class SupabaseNotificationEventGatewayTest {
   }
 
   private static User user(String username) {
-    return new User(
-        UUID.randomUUID(), username, "", "", "",
-        new java.util.ArrayList<>());
+    return new User(UUID.randomUUID(), username, "", "", "", new java.util.ArrayList<>());
   }
 
-  private static class RecordingSink
-      implements SupabaseNotificationEventGateway.NotificationSink {
+  private static class RecordingSink implements SupabaseNotificationEventGateway.NotificationSink {
 
     private int count;
     private UUID sender;
@@ -401,8 +395,7 @@ class SupabaseNotificationEventGatewayTest {
     private String payload;
 
     @Override
-    public void send(UUID senderId, UUID receiverId,
-                     String notificationType, String payloadJson) {
+    public void send(UUID senderId, UUID receiverId, String notificationType, String payloadJson) {
       count++;
       sender = senderId;
       receiver = receiverId;

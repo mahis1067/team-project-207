@@ -25,264 +25,232 @@ import org.junit.jupiter.api.Test;
 /** Tests notification presentation and controller integration. */
 class LoadNotificationsPresentationTest {
 
-    private static final UUID RECEIVER = UUID.randomUUID();
-    private static final UUID SENDER = UUID.randomUUID();
-    private static final Instant CREATED_AT =
-            Instant.parse("2026-11-30T12:00:00Z");
+  private static final UUID RECEIVER = UUID.randomUUID();
+  private static final UUID SENDER = UUID.randomUUID();
+  private static final Instant CREATED_AT = Instant.parse("2026-11-30T12:00:00Z");
 
-    @Test
-    void controllerDelegatesToInputBoundary() {
-        AtomicInteger calls = new AtomicInteger();
+  @Test
+  void controllerDelegatesToInputBoundary() {
+    AtomicInteger calls = new AtomicInteger();
 
-        new LoadNotificationsController(
-                calls::incrementAndGet).execute();
+    new LoadNotificationsController(calls::incrementAndGet).execute();
 
-        assertEquals(1, calls.get());
-    }
+    assertEquals(1, calls.get());
+  }
 
-    @Test
-    void controllerRejectsNullBoundary() {
-        assertThrows(NullPointerException.class,
-                () -> new LoadNotificationsController(null));
-    }
+  @Test
+  void controllerRejectsNullBoundary() {
+    assertThrows(NullPointerException.class, () -> new LoadNotificationsController(null));
+  }
 
-    @Test
-    void presenterMapsEntityToPresentationItem() {
-        LoadNotificationsViewModel model =
-                new LoadNotificationsViewModel();
+  @Test
+  void presenterMapsEntityToPresentationItem() {
+    LoadNotificationsViewModel model = new LoadNotificationsViewModel();
 
-        Notification entity = friendRequest();
+    Notification entity = friendRequest();
 
-        new LoadNotificationsPresenter(model)
-                .prepareSuccessView(new LoadNotificationsOutputData(
-                        RECEIVER, List.of(entity)));
+    new LoadNotificationsPresenter(model)
+        .prepareSuccessView(new LoadNotificationsOutputData(RECEIVER, List.of(entity)));
 
-        assertTrue(model.isSuccessful());
-        assertEquals(RECEIVER, model.getReceiverId());
-        assertNull(model.getErrorMessage());
-        assertEquals(1, model.getNotifications().size());
+    assertTrue(model.isSuccessful());
+    assertEquals(RECEIVER, model.getReceiverId());
+    assertNull(model.getErrorMessage());
+    assertEquals(1, model.getNotifications().size());
 
-        NotificationItem item = model.getNotifications().get(0);
+    NotificationItem item = model.getNotifications().get(0);
 
-        assertEquals(entity.getId(), item.id());
-        assertEquals(SENDER, item.senderId());
-        assertEquals(NotificationType.NEW_FRIEND_REQUEST, item.type());
-        assertEquals("alice sent you a friend request.", item.message());
-        assertEquals(CREATED_AT, item.createdAt());
-    }
+    assertEquals(entity.getId(), item.id());
+    assertEquals(SENDER, item.senderId());
+    assertEquals(NotificationType.NEW_FRIEND_REQUEST, item.type());
+    assertEquals("alice sent you a friend request.", item.message());
+    assertEquals(CREATED_AT, item.createdAt());
+  }
 
-    @Test
-    void presenterPreservesOrderAndExpenseMessage() {
-        LoadNotificationsViewModel model =
-                new LoadNotificationsViewModel();
+  @Test
+  void presenterPreservesOrderAndExpenseMessage() {
+    LoadNotificationsViewModel model = new LoadNotificationsViewModel();
 
-        Notification friend = friendRequest();
-        Notification expense = new NotifNewExpenseAdded(
-                UUID.randomUUID(),
-                SENDER,
-                RECEIVER,
-                false,
-                CREATED_AT,
-                "alice",
-                UUID.randomUUID(),
-                "Dinner",
-                24.50);
+    Notification friend = friendRequest();
+    Notification expense =
+        new NotifNewExpenseAdded(
+            UUID.randomUUID(),
+            SENDER,
+            RECEIVER,
+            false,
+            CREATED_AT,
+            "alice",
+            UUID.randomUUID(),
+            "Dinner",
+            24.50);
 
-        new LoadNotificationsPresenter(model)
-                .prepareSuccessView(new LoadNotificationsOutputData(
-                        RECEIVER, List.of(friend, expense)));
+    new LoadNotificationsPresenter(model)
+        .prepareSuccessView(new LoadNotificationsOutputData(RECEIVER, List.of(friend, expense)));
 
-        assertEquals(2, model.getNotifications().size());
-        assertEquals(friend.getId(),
-                model.getNotifications().get(0).id());
-        assertEquals(expense.getId(),
-                model.getNotifications().get(1).id());
-        assertEquals(expense.getMessage(),
-                model.getNotifications().get(1).message());
-    }
+    assertEquals(2, model.getNotifications().size());
+    assertEquals(friend.getId(), model.getNotifications().get(0).id());
+    assertEquals(expense.getId(), model.getNotifications().get(1).id());
+    assertEquals(expense.getMessage(), model.getNotifications().get(1).message());
+  }
 
-    @Test
-    void emptyInboxIsPresentedSuccessfully() {
-        LoadNotificationsViewModel model =
-                new LoadNotificationsViewModel();
+  @Test
+  void emptyInboxIsPresentedSuccessfully() {
+    LoadNotificationsViewModel model = new LoadNotificationsViewModel();
 
-        new LoadNotificationsPresenter(model)
-                .prepareSuccessView(new LoadNotificationsOutputData(
-                        RECEIVER, List.of()));
+    new LoadNotificationsPresenter(model)
+        .prepareSuccessView(new LoadNotificationsOutputData(RECEIVER, List.of()));
 
-        assertTrue(model.isSuccessful());
-        assertTrue(model.getNotifications().isEmpty());
-        assertEquals(RECEIVER, model.getReceiverId());
-        assertNull(model.getErrorMessage());
-    }
+    assertTrue(model.isSuccessful());
+    assertTrue(model.getNotifications().isEmpty());
+    assertEquals(RECEIVER, model.getReceiverId());
+    assertNull(model.getErrorMessage());
+  }
 
-    @Test
-    void failureRemovesPreviousNotificationData() {
-        LoadNotificationsViewModel model = populatedModel();
+  @Test
+  void failureRemovesPreviousNotificationData() {
+    LoadNotificationsViewModel model = populatedModel();
 
-        new LoadNotificationsPresenter(model)
-                .prepareFailView("Failed to load notifications.");
+    new LoadNotificationsPresenter(model).prepareFailView("Failed to load notifications.");
 
-        assertFalse(model.isSuccessful());
-        assertNull(model.getReceiverId());
-        assertTrue(model.getNotifications().isEmpty());
-        assertEquals("Failed to load notifications.",
-                model.getErrorMessage());
-    }
+    assertFalse(model.isSuccessful());
+    assertNull(model.getReceiverId());
+    assertTrue(model.getNotifications().isEmpty());
+    assertEquals("Failed to load notifications.", model.getErrorMessage());
+  }
 
-    @Test
-    void successClearsPreviousError() {
-        LoadNotificationsViewModel model =
-                new LoadNotificationsViewModel();
+  @Test
+  void successClearsPreviousError() {
+    LoadNotificationsViewModel model = new LoadNotificationsViewModel();
 
-        model.setError("Previous failure.");
+    model.setError("Previous failure.");
 
-        new LoadNotificationsPresenter(model)
-                .prepareSuccessView(new LoadNotificationsOutputData(
-                        RECEIVER, List.of(friendRequest())));
+    new LoadNotificationsPresenter(model)
+        .prepareSuccessView(new LoadNotificationsOutputData(RECEIVER, List.of(friendRequest())));
 
-        assertTrue(model.isSuccessful());
-        assertNull(model.getErrorMessage());
-        assertEquals(RECEIVER, model.getReceiverId());
-        assertEquals(1, model.getNotifications().size());
-    }
+    assertTrue(model.isSuccessful());
+    assertNull(model.getErrorMessage());
+    assertEquals(RECEIVER, model.getReceiverId());
+    assertEquals(1, model.getNotifications().size());
+  }
 
-    @Test
-    void clearRemovesAllPreviousState() {
-        LoadNotificationsViewModel model = populatedModel();
+  @Test
+  void clearRemovesAllPreviousState() {
+    LoadNotificationsViewModel model = populatedModel();
 
-        model.clear();
+    model.clear();
 
-        assertFalse(model.isSuccessful());
-        assertNull(model.getReceiverId());
-        assertNull(model.getErrorMessage());
-        assertTrue(model.getNotifications().isEmpty());
+    assertFalse(model.isSuccessful());
+    assertNull(model.getReceiverId());
+    assertNull(model.getErrorMessage());
+    assertTrue(model.getNotifications().isEmpty());
 
-        model.setError("Old error.");
-        model.clear();
+    model.setError("Old error.");
+    model.clear();
 
-        assertNull(model.getErrorMessage());
-    }
+    assertNull(model.getErrorMessage());
+  }
 
-    @Test
-    void presentationListIsDefensivelyCopied() {
-        LoadNotificationsViewModel model = populatedModel();
+  @Test
+  void presentationListIsDefensivelyCopied() {
+    LoadNotificationsViewModel model = populatedModel();
 
-        List<NotificationItem> items =
-                new ArrayList<>(model.getNotifications());
+    List<NotificationItem> items = new ArrayList<>(model.getNotifications());
 
-        model.setSuccess(RECEIVER, items);
-        items.clear();
+    model.setSuccess(RECEIVER, items);
+    items.clear();
 
-        assertEquals(1, model.getNotifications().size());
-        assertThrows(UnsupportedOperationException.class,
-                () -> model.getNotifications().clear());
-    }
+    assertEquals(1, model.getNotifications().size());
+    assertThrows(UnsupportedOperationException.class, () -> model.getNotifications().clear());
+  }
 
-    @Test
-    void stateChangesNotifyListeners() {
-        LoadNotificationsViewModel model =
-                new LoadNotificationsViewModel();
+  @Test
+  void stateChangesNotifyListeners() {
+    LoadNotificationsViewModel model = new LoadNotificationsViewModel();
 
-        AtomicInteger events = new AtomicInteger();
+    AtomicInteger events = new AtomicInteger();
 
-        PropertyChangeListener listener = event -> {
-            assertEquals(LoadNotificationsViewModel.STATE,
-                    event.getPropertyName());
-            assertSame(model, event.getNewValue());
-            events.incrementAndGet();
+    PropertyChangeListener listener =
+        event -> {
+          assertEquals(LoadNotificationsViewModel.STATE, event.getPropertyName());
+          assertSame(model, event.getNewValue());
+          events.incrementAndGet();
         };
 
-        model.addPropertyChangeListener(listener);
+    model.addPropertyChangeListener(listener);
 
-        model.setSuccess(RECEIVER, List.of());
-        model.setError("Failed.");
-        model.clear();
+    model.setSuccess(RECEIVER, List.of());
+    model.setError("Failed.");
+    model.clear();
 
-        assertEquals(3, events.get());
+    assertEquals(3, events.get());
 
-        model.removePropertyChangeListener(listener);
-        model.clear();
+    model.removePropertyChangeListener(listener);
+    model.clear();
 
-        assertEquals(3, events.get());
-    }
+    assertEquals(3, events.get());
+  }
 
-    @Test
-    void controllerInteractorPresenterPipelineWorks() {
-        InMemorySessionState session =
-                new InMemorySessionState();
+  @Test
+  void controllerInteractorPresenterPipelineWorks() {
+    InMemorySessionState session = new InMemorySessionState();
 
-        session.setCurrentUserId(RECEIVER);
+    session.setCurrentUserId(RECEIVER);
 
-        LoadNotificationsViewModel model =
-                new LoadNotificationsViewModel();
+    LoadNotificationsViewModel model = new LoadNotificationsViewModel();
 
-        LoadNotificationsController controller =
-                new LoadNotificationsController(
-                        new LoadNotificationsInteractor(
-                                id -> {
-                                    assertEquals(RECEIVER, id);
-                                    return List.of(friendRequest());
-                                },
-                                new LoadNotificationsPresenter(model),
-                                session));
+    LoadNotificationsController controller =
+        new LoadNotificationsController(
+            new LoadNotificationsInteractor(
+                id -> {
+                  assertEquals(RECEIVER, id);
+                  return List.of(friendRequest());
+                },
+                new LoadNotificationsPresenter(model),
+                session));
 
-        controller.execute();
+    controller.execute();
 
-        assertTrue(model.isSuccessful());
-        assertEquals(RECEIVER, model.getReceiverId());
-        assertEquals(1, model.getNotifications().size());
+    assertTrue(model.isSuccessful());
+    assertEquals(RECEIVER, model.getReceiverId());
+    assertEquals(1, model.getNotifications().size());
 
-        session.clear();
-        controller.execute();
+    session.clear();
+    controller.execute();
 
-        assertFalse(model.isSuccessful());
-        assertTrue(model.getNotifications().isEmpty());
-        assertNull(model.getReceiverId());
-        assertEquals(
-                "You must be logged in to view notifications.",
-                model.getErrorMessage());
-    }
+    assertFalse(model.isSuccessful());
+    assertTrue(model.getNotifications().isEmpty());
+    assertNull(model.getReceiverId());
+    assertEquals("You must be logged in to view notifications.", model.getErrorMessage());
+  }
 
-    @Test
-    void presenterRejectsNullViewModel() {
-        assertThrows(NullPointerException.class,
-                () -> new LoadNotificationsPresenter(null));
-    }
+  @Test
+  void presenterRejectsNullViewModel() {
+    assertThrows(NullPointerException.class, () -> new LoadNotificationsPresenter(null));
+  }
 
-    @Test
-    void invalidSuccessInputDoesNotCorruptExistingState() {
-        LoadNotificationsViewModel model = populatedModel();
+  @Test
+  void invalidSuccessInputDoesNotCorruptExistingState() {
+    LoadNotificationsViewModel model = populatedModel();
 
-        assertThrows(NullPointerException.class,
-                () -> model.setSuccess(null, List.of()));
+    assertThrows(NullPointerException.class, () -> model.setSuccess(null, List.of()));
 
-        assertThrows(NullPointerException.class,
-                () -> model.setSuccess(RECEIVER, null));
+    assertThrows(NullPointerException.class, () -> model.setSuccess(RECEIVER, null));
 
-        assertTrue(model.isSuccessful());
-        assertEquals(RECEIVER, model.getReceiverId());
-        assertEquals(1, model.getNotifications().size());
-    }
+    assertTrue(model.isSuccessful());
+    assertEquals(RECEIVER, model.getReceiverId());
+    assertEquals(1, model.getNotifications().size());
+  }
 
-    private static Notification friendRequest() {
-        return new NotifNewFriendRequest(
-                UUID.randomUUID(),
-                SENDER,
-                RECEIVER,
-                false,
-                CREATED_AT,
-                "alice");
-    }
+  private static Notification friendRequest() {
+    return new NotifNewFriendRequest(
+        UUID.randomUUID(), SENDER, RECEIVER, false, CREATED_AT, "alice");
+  }
 
-    private static LoadNotificationsViewModel populatedModel() {
-        LoadNotificationsViewModel model =
-                new LoadNotificationsViewModel();
+  private static LoadNotificationsViewModel populatedModel() {
+    LoadNotificationsViewModel model = new LoadNotificationsViewModel();
 
-        new LoadNotificationsPresenter(model)
-                .prepareSuccessView(new LoadNotificationsOutputData(
-                        RECEIVER, List.of(friendRequest())));
+    new LoadNotificationsPresenter(model)
+        .prepareSuccessView(new LoadNotificationsOutputData(RECEIVER, List.of(friendRequest())));
 
-        return model;
-    }
+    return model;
+  }
 }

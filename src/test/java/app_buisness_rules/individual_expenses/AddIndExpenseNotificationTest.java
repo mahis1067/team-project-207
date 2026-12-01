@@ -25,16 +25,12 @@ class AddIndExpenseNotificationTest {
 
     assertNotNull(context.dataAccess.savedExpense);
     assertEquals(1, context.notifications.addedCount);
-    assertSame(
-        context.dataAccess.savedExpense,
-        context.notifications.publishedExpense);
+    assertSame(context.dataAccess.savedExpense, context.notifications.publishedExpense);
     assertEquals(
-        context.payer.getUserId(),
-        context.notifications.publishedExpense.getPayer().getUserId());
+        context.payer.getUserId(), context.notifications.publishedExpense.getPayer().getUserId());
     assertEquals(
         context.other.getUserId(),
-        context.notifications.publishedExpense
-            .getParticipants().get(1).getUserId());
+        context.notifications.publishedExpense.getParticipants().get(1).getUserId());
     assertNotNull(context.presenter.success);
     assertNull(context.presenter.failure);
   }
@@ -83,18 +79,14 @@ class AddIndExpenseNotificationTest {
 
     AddIndExpenseInteractor interactor =
         new AddIndExpenseInteractor(
-            context.dataAccess,
-            context.session,
-            context.presenter,
-            context.notifications);
+            context.dataAccess, context.session, context.presenter, context.notifications);
 
     interactor.execute(null);
 
     assertNull(context.dataAccess.savedExpense);
     assertEquals(0, context.notifications.addedCount);
     assertNull(context.presenter.success);
-    assertEquals("Choose the other participant.",
-        context.presenter.failure);
+    assertEquals("Choose the other participant.", context.presenter.failure);
   }
 
   @Test
@@ -103,26 +95,19 @@ class AddIndExpenseNotificationTest {
 
     AddIndExpenseInteractor interactor =
         new AddIndExpenseInteractor(
-            context.dataAccess,
-            context.session,
-            context.presenter,
-            context.notifications);
+            context.dataAccess, context.session, context.presenter, context.notifications);
 
-    interactor.execute(new AddIndExpenseInputData(
-        null, "Groceries", 10.10));
+    interactor.execute(new AddIndExpenseInputData(null, "Groceries", 10.10));
 
     assertNull(context.dataAccess.savedExpense);
     assertEquals(0, context.notifications.addedCount);
     assertNull(context.presenter.success);
-    assertEquals("Choose the other participant.",
-        context.presenter.failure);
+    assertEquals("Choose the other participant.", context.presenter.failure);
   }
 
   private static class TestContext {
-    private final User payer = new User(
-        UUID.randomUUID(), "payer", "", "", "", new ArrayList<>());
-    private final User other = new User(
-        UUID.randomUUID(), "other", "", "", "", new ArrayList<>());
+    private final User payer = new User(UUID.randomUUID(), "payer", "", "", "", new ArrayList<>());
+    private final User other = new User(UUID.randomUUID(), "other", "", "", "", new ArrayList<>());
     private final InMemorySessionState session = new InMemorySessionState();
     private final FakeExpenseDataAccess dataAccess = new FakeExpenseDataAccess();
     private final FakeNotifications notifications = new FakeNotifications();
@@ -133,14 +118,12 @@ class AddIndExpenseNotificationTest {
     }
 
     private void execute(String description, double amount) {
-      AddIndExpenseInteractor interactor = new AddIndExpenseInteractor(
-          dataAccess, session, presenter, notifications);
-      interactor.execute(new AddIndExpenseInputData(
-          other.getUserId(), description, amount));
+      AddIndExpenseInteractor interactor =
+          new AddIndExpenseInteractor(dataAccess, session, presenter, notifications);
+      interactor.execute(new AddIndExpenseInputData(other.getUserId(), description, amount));
     }
 
-    private class FakeExpenseDataAccess
-        implements AddIndExpenseDataAccessInterface {
+    private class FakeExpenseDataAccess implements AddIndExpenseDataAccessInterface {
 
       private Expense savedExpense;
       private boolean failOnSave;
@@ -191,8 +174,7 @@ class AddIndExpenseNotificationTest {
     }
   }
 
-  private static class RecordingPresenter
-      implements AddIndExpenseOutputBoundary {
+  private static class RecordingPresenter implements AddIndExpenseOutputBoundary {
 
     private AddIndExpenseOutputData success;
     private String failure;

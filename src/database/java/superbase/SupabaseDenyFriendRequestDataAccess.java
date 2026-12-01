@@ -10,8 +10,7 @@ import java.util.Collections;
 import java.util.UUID;
 
 /** Supabase data-access implementation for denying friend requests. */
-public class SupabaseDenyFriendRequestDataAccess
-    implements DenyFriendRequestDataAccessInterface {
+public class SupabaseDenyFriendRequestDataAccess implements DenyFriendRequestDataAccessInterface {
   private final SupabaseFriendshipDao friendshipDao;
 
   /**
@@ -30,17 +29,12 @@ public class SupabaseDenyFriendRequestDataAccess
       if (status == null) {
         return null;
       }
-      User requester = UserFactory.create(
-          requesterId, "", "", "", "", Collections.emptyList());
+      User requester = UserFactory.create(requesterId, "", "", "", "", Collections.emptyList());
       User receiver = UserFactory.create(userId, "", "", "", "", Collections.emptyList());
       return FriendshipFactory.create(
-          requester,
-          receiver,
-          SupabaseFriendshipStatusMapper.toDomainStatus(status),
-          null);
+          requester, receiver, SupabaseFriendshipStatusMapper.toDomainStatus(status), null);
     } catch (SQLException exception) {
-      throw new FriendRequestDatabaseException(
-          "Unable to find friend request.", exception);
+      throw new FriendRequestDatabaseException("Unable to find friend request.", exception);
     }
   }
 
@@ -49,8 +43,7 @@ public class SupabaseDenyFriendRequestDataAccess
     try {
       return friendshipDao.deny(userId, requesterId);
     } catch (SQLException exception) {
-      throw new FriendRequestDatabaseException(
-          "Unable to deny friend request.", exception);
+      throw new FriendRequestDatabaseException("Unable to deny friend request.", exception);
     }
   }
 

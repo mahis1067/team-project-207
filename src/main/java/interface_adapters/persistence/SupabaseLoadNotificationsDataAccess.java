@@ -10,27 +10,25 @@ import superbase.SupabaseNotificationDao;
 
 /** Loads notification entities from Supabase. */
 public final class SupabaseLoadNotificationsDataAccess
-        implements LoadNotificationsDataAccessInterface {
+    implements LoadNotificationsDataAccessInterface {
 
-    private final SupabaseNotificationDao dao;
+  private final SupabaseNotificationDao dao;
 
-    /**
-     * Creates the notification persistence adapter.
-     *
-     * @param dao the notification DAO
-     */
-    public SupabaseLoadNotificationsDataAccess(
-            SupabaseNotificationDao dao) {
-        this.dao = Objects.requireNonNull(dao);
+  /**
+   * Creates the notification persistence adapter.
+   *
+   * @param dao the notification DAO
+   */
+  public SupabaseLoadNotificationsDataAccess(SupabaseNotificationDao dao) {
+    this.dao = Objects.requireNonNull(dao);
+  }
+
+  @Override
+  public List<Notification> getUnreadNotifications(UUID receiverId) {
+    try {
+      return dao.getUnreadNotifications(receiverId);
+    } catch (SQLException | IllegalArgumentException exception) {
+      throw new IllegalStateException("Failed to load notifications.", exception);
     }
-
-    @Override
-    public List<Notification> getUnreadNotifications(UUID receiverId) {
-        try {
-            return dao.getUnreadNotifications(receiverId);
-        } catch (SQLException | IllegalArgumentException exception) {
-            throw new IllegalStateException(
-                    "Failed to load notifications.", exception);
-        }
-    }
+  }
 }

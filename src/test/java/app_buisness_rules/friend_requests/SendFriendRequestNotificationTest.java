@@ -1,6 +1,9 @@
 package app_buisness_rules.friend_requests;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import app_buisness_rules.notifications.NotificationEventGateway;
 import entities.expenses.Expense;
@@ -71,8 +74,7 @@ class SendFriendRequestNotificationTest {
 
     SendFriendRequestInteractor interactor =
         new SendFriendRequestInteractor(dataAccess, presenter, notifications);
-    SendFriendRequestInputData input =
-        new SendFriendRequestInputData(senderId, "receiver");
+    SendFriendRequestInputData input = new SendFriendRequestInputData(senderId, "receiver");
 
     interactor.execute(input);
     assertNotNull(presenter.success);
@@ -83,15 +85,13 @@ class SendFriendRequestNotificationTest {
 
     assertEquals(1, dataAccess.saveCount);
     assertEquals(1, notifications.sentCount);
-    assertEquals("A friendship or friend request already exists.",
-        presenter.failure);
+    assertEquals("A friendship or friend request already exists.", presenter.failure);
   }
 
-  private static class FakeFriendshipDataAccess
-      implements SendFriendRequestDataAccessInterface {
+  private static class FakeFriendshipDataAccess implements SendFriendRequestDataAccessInterface {
 
-    private final User receiver = new User(
-        UUID.randomUUID(), "receiver", "", "", "", new ArrayList<>());
+    private final User receiver =
+        new User(UUID.randomUUID(), "receiver", "", "", "", new ArrayList<>());
     private Friendship savedFriendship;
     private int saveCount;
     private boolean failOnSave;
@@ -143,8 +143,7 @@ class SendFriendRequestNotificationTest {
     }
   }
 
-  private static class RecordingPresenter
-      implements SendFriendRequestOutputBoundary {
+  private static class RecordingPresenter implements SendFriendRequestOutputBoundary {
     private SendFriendRequestOutputData success;
     private String failure;
 

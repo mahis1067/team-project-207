@@ -30,9 +30,9 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
    * @param presenter receives the result of the request
    */
   public AddIndExpenseInteractor(
-          AddIndExpenseDataAccessInterface dataAccess,
-          SessionState session,
-          AddIndExpenseOutputBoundary presenter) {
+      AddIndExpenseDataAccessInterface dataAccess,
+      SessionState session,
+      AddIndExpenseOutputBoundary presenter) {
     this(dataAccess, session, presenter, null);
   }
 
@@ -45,10 +45,10 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
    * @param notifications notification event gateway
    */
   public AddIndExpenseInteractor(
-          AddIndExpenseDataAccessInterface dataAccess,
-          SessionState session,
-          AddIndExpenseOutputBoundary presenter,
-          NotificationEventGateway notifications) {
+      AddIndExpenseDataAccessInterface dataAccess,
+      SessionState session,
+      AddIndExpenseOutputBoundary presenter,
+      NotificationEventGateway notifications) {
     this.dataAccess = dataAccess;
     this.session = session;
     this.presenter = presenter;
@@ -94,15 +94,17 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
       List<User> participants = new ArrayList<>();
       participants.add(payer);
       participants.add(otherParticipant);
-      expense = ExpenseFactory.create(new ExpenseDetails(
-          UUID.randomUUID(),
-          description,
-          amount,
-          payer,
-          payer,
-          participants,
-          LocalDateTime.now(ZoneOffset.UTC),
-          "pending"));
+      expense =
+          ExpenseFactory.create(
+              new ExpenseDetails(
+                  UUID.randomUUID(),
+                  description,
+                  amount,
+                  payer,
+                  payer,
+                  participants,
+                  LocalDateTime.now(ZoneOffset.UTC),
+                  "pending"));
       dataAccess.saveExpense(expense);
     } catch (IllegalStateException exception) {
       presenter.prepareFailView("Unable to save the expense.");
@@ -113,14 +115,14 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
         notifications.expenseAdded(expense);
       } catch (RuntimeException notificationFailure) {
         // Expense was saved; notification delivery is best-effort.
-        java.util.logging.Logger.getLogger(
-            AddIndExpenseInteractor.class.getName())
-            .log(java.util.logging.Level.WARNING,
+        java.util.logging.Logger.getLogger(AddIndExpenseInteractor.class.getName())
+            .log(
+                java.util.logging.Level.WARNING,
                 "Expense saved, but notification publishing failed.",
                 notificationFailure);
       }
     }
     presenter.prepareSuccessView(
-            new AddIndExpenseOutputData(expense.getExpenseId(), description, amount));
+        new AddIndExpenseOutputData(expense.getExpenseId(), description, amount));
   }
 }

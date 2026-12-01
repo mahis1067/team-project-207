@@ -15,17 +15,13 @@ import java.util.UUID;
  * @param createdAt the creation time
  */
 public record NotificationItem(
-        UUID id,
-        UUID senderId,
-        NotificationType type,
-        String message,
-        Instant createdAt) {
+    UUID id, UUID senderId, NotificationType type, String message, Instant createdAt) {
 
-    /** Validates the required presentation fields. */
-    public NotificationItem {
-        Objects.requireNonNull(id);
-        Objects.requireNonNull(type);
-        Objects.requireNonNull(message);
-        Objects.requireNonNull(createdAt);
-    }
+  /** Validates the required presentation fields. */
+  public NotificationItem {
+    Objects.requireNonNull(id);
+    Objects.requireNonNull(type);
+    Objects.requireNonNull(message);
+    Objects.requireNonNull(createdAt);
+  }
 }
