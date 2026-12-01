@@ -1,5 +1,6 @@
 package superbase;
 
+import entities.notifications.Notification;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -81,6 +82,27 @@ public class SupabaseNotificationDao {
             }
         }
         return rows;
+    }
+
+    /**
+     * Loads unread notifications as domain entities, oldest first.
+     *
+     * @param receiverId the user whose inbox to read
+     * @return unread notification entities in database query order
+     * @throws SQLException on database error
+     * @throws IllegalArgumentException if a stored notification is invalid
+     */
+    public List<Notification> getUnreadNotifications(UUID receiverId)
+            throws SQLException {
+        java.util.Objects.requireNonNull(receiverId, "receiverId");
+
+        List<Notification> notifications = new ArrayList<>();
+
+        for (NotificationRow row : getUnread(receiverId)) {
+            notifications.add(NotificationRowMapper.toEntity(row));
+        }
+
+        return notifications;
     }
 
     /**

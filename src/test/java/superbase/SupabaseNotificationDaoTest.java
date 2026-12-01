@@ -2,6 +2,9 @@ package superbase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import entities.notifications.NotifFriendRequestDenied;
+import entities.notifications.NotifNewFriendRequest;
+import entities.notifications.Notification;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
@@ -166,6 +169,138 @@ class SupabaseNotificationDaoTest {
         assertEquals("Update failed.", thrown.getMessage());
         assertTrue(jdbc.statementClosed);
         assertTrue(jdbc.connectionClosed);
+    }
+
+    @Test
+    void unreadNotificationsMapEntitiesAndPreserveOrder()
+            throws SQLException {
+        JdbcFixture jdbc = new JdbcFixture();
+
+        UUID firstId = UUID.randomUUID();
+        UUID secondId = UUID.randomUUID();
+
+        Instant firstTime =
+                Instant.parse("2026-11-26T12:30:00Z");
+        Instant secondTime =
+                Instant.parse("2026-11-26T12:31:00Z");
+
+        jdbc.rows.add(notificationRow(
+                firstId,
+                "NEW_FRIEND_REQUEST",
+                "{\"senderUsername\":\"alice\"}",
+                firstTime));
+
+        jdbc.rows.add(notificationRow(
+                secondId,
+                "FRIEND_REQUEST_DENIED",
+                "{\"senderUsername\":\"bob\"}",
+                secondTime));
+
+        List<Notification> notifications =
+                jdbc.dao().getUnreadNotifications(RECEIVER);
+
+        assertEquals(2, notifications.size());
+
+        NotifNewFriendRequest first = assertInstanceOf(
+                NotifNewFriendRequest.class, notifications.get(0));
+
+        NotifFriendRequestDenied second = assertInstanceOf(
+                NotifFriendRequestDenied.class, notifications.get(1));
+
+        assertEquals(firstId, first.getId());
+        assertEquals(secondId, second.getId());
+
+        assertEquals("alice", first.getSenderUsername());
+        assertEquals("bob", second.getSenderUsername());
+
+        assertEquals(firstTime, first.getCreatedAt());
+        assertEquals(secondTime, second.getCreatedAt());
+
+        assertEquals(SENDER, first.getSenderId());
+        assertEquals(RECEIVER, first.getReceiverId());
+        assertEquals(RECEIVER, second.getReceiverId());
+
+        assertFalse(first.isRead());
+        assertFalse(second.isRead());
+
+        assertEquals(RECEIVER, jdbc.parameters.get(1));
+        assertTrue(jdbc.sql.contains("is_read = false"));
+        assertTrue(jdbc.sql.contains("order by created_at, id"));
+
+        assertTrue(jdbc.resultSetClosed);
+        assertTrue(jdbc.statementClosed);
+        assertTrue(jdbc.connectionClosed);
+    }
+
+    @Test
+    void unreadNotificationsReturnEmptyList()
+            throws SQLException {
+        JdbcFixture jdbc = new JdbcFixture();
+
+        assertTrue(jdbc.dao()
+                .getUnreadNotifications(RECEIVER).isEmpty());
+
+        assertTrue(jdbc.resultSetClosed);
+        assertTrue(jdbc.statementClosed);
+        assertTrue(jdbc.connectionClosed);
+    }
+
+    @Test
+    void unreadNotificationsRejectInvalidStoredPayload() {
+        JdbcFixture jdbc = new JdbcFixture();
+
+        jdbc.rows.add(notificationRow(
+                NOTIFICATION,
+                "NEW_FRIEND_REQUEST",
+                "{}",
+                Instant.now()));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> jdbc.dao()
+                        .getUnreadNotifications(RECEIVER));
+
+        assertTrue(jdbc.resultSetClosed);
+        assertTrue(jdbc.statementClosed);
+        assertTrue(jdbc.connectionClosed);
+    }
+
+    @Test
+    void unreadNotificationsPropagateSqlFailure() {
+        JdbcFixture jdbc = new JdbcFixture();
+        jdbc.failure = new SQLException("Inbox read failed.");
+
+        SQLException thrown = assertThrows(SQLException.class,
+                () -> jdbc.dao()
+                        .getUnreadNotifications(RECEIVER));
+
+        assertSame(jdbc.failure, thrown);
+        assertTrue(jdbc.statementClosed);
+        assertTrue(jdbc.connectionClosed);
+    }
+
+    @Test
+    void unreadNotificationsRejectNullReceiverBeforeConnecting() {
+        JdbcFixture jdbc = new JdbcFixture();
+
+        assertThrows(NullPointerException.class,
+                () -> jdbc.dao().getUnreadNotifications(null));
+
+        assertFalse(jdbc.connectionOpened);
+    }
+
+    private static Map<String, Object> notificationRow(
+            UUID id, String type, String payload, Instant createdAt) {
+        Map<String, Object> row = new HashMap<>();
+
+        row.put("id", id);
+        row.put("sender_id", SENDER);
+        row.put("receiver_id", RECEIVER);
+        row.put("type", type);
+        row.put("payload", payload);
+        row.put("is_read", false);
+        row.put("created_at", Timestamp.from(createdAt));
+
+        return row;
     }
 
     private static final class JdbcFixture {
