@@ -19,7 +19,7 @@ import java.util.UUID;
  * one-to-one expense table, where each expense has a payer (paid_by) and
  * one other participant (other_participant_id).
  */
-public class SupabaseViewDashboardDataAccess
+public final class SupabaseViewDashboardDataAccess
         implements ViewDashboardDataAccessInterface {
 
     /** Every expense the user paid for or takes part in, newest first. */

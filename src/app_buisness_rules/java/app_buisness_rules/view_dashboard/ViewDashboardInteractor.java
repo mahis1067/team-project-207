@@ -12,7 +12,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Calculates the logged-in user's dashboard from their expenses. */
-public class ViewDashboardInteractor implements ViewDashboardInputBoundary {
+public final class ViewDashboardInteractor
+        implements ViewDashboardInputBoundary {
 
     /** How many expenses the "Recent expenses" list shows. */
     private static final int RECENT_LIMIT = 5;

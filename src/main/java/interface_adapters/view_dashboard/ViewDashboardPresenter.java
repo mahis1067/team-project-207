@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Locale;
 
 /** Turns the dashboard numbers into text for the screen. */
-public class ViewDashboardPresenter implements ViewDashboardOutputBoundary {
-
+public final class ViewDashboardPresenter
+        implements ViewDashboardOutputBoundary {
     /** Date format used in the recent expenses list, e.g. 28/11/26. */
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("dd/MM/yy");
