@@ -26,7 +26,7 @@ class SupabaseFriendshipDenyDaoTest {
         assertTrue(fixture.sql.contains("delete from friendships"));
         assertTrue(fixture.sql.contains("sent_to = ?"));
         assertTrue(fixture.sql.contains("requested_by = ?"));
-        assertTrue(fixture.sql.contains("status = 'SENT_REQUEST'"));
+        assertTrue(fixture.sql.contains("status = 'PENDING'"));
         assertEquals(receiver, fixture.parameters.get(1));
         assertEquals(requester, fixture.parameters.get(2));
         assertTrue(fixture.statementClosed);

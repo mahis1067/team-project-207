@@ -13,11 +13,21 @@ create table if not exists friendships (
     id uuid primary key default gen_random_uuid(),
     requested_by uuid not null references users(id) on delete cascade,
     sent_to uuid not null references users(id) on delete cascade,
-    status varchar(20) not null default 'SENT_REQUEST',
+    status varchar(20) not null default 'PENDING'
+        check (status in ('PENDING', 'ADDED')),
     added_at timestamptz,
     unique (requested_by, sent_to),
     check (requested_by <> sent_to)
 );
+
+-- Upgrade databases created with the former SENT_REQUEST status.
+alter table friendships drop constraint if exists friendships_status_check;
+update friendships
+set status = 'PENDING'
+where status = 'SENT_REQUEST';
+alter table friendships
+    add constraint friendships_status_check
+    check (status in ('PENDING', 'ADDED'));
 
 create table if not exists groups (
     id uuid primary key default gen_random_uuid(),
