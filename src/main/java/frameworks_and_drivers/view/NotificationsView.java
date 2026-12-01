@@ -1,5 +1,6 @@
 package frameworks_and_drivers.view;
 
+import interface_adapters.load_notifications.NotificationItem;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
 import java.awt.BorderLayout;
@@ -7,6 +8,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -41,6 +43,10 @@ public class NotificationsView extends JPanel {
     /** Number of notifications that still need an answer. */
     private int pendingCount;
 
+    /** Loading or error message for the notification inbox. */
+    private final JLabel statusLabel =
+            Theme.label("", Theme.BODY, Theme.MUTED);
+
     /**
      * Builds the notifications screen.
      *
@@ -53,6 +59,8 @@ public class NotificationsView extends JPanel {
         add(new NavigationBar(viewManagerModel, ViewNames.NOTIFICATIONS),
                 BorderLayout.WEST);
 
+        statusLabel.setVisible(false);
+        statusLabel.setAlignmentX(LEFT_ALIGNMENT);
         earlierLabel.setVisible(false);
         earlierLabel.setBorder(
                 BorderFactory.createEmptyBorder(Theme.PAD, 0, Theme.GAP, 0));
@@ -62,6 +70,7 @@ public class NotificationsView extends JPanel {
         earlierCards.setAlignmentX(LEFT_ALIGNMENT);
 
         JPanel body = verticalPanel();
+        body.add(statusLabel);
         body.add(emptyLabel);
         body.add(actionCards);
         body.add(earlierLabel);
@@ -146,6 +155,93 @@ public class NotificationsView extends JPanel {
      */
     public int getPendingCount() {
         return pendingCount;
+    }
+
+    /** Removes all displayed notification cards and messages. */
+    public void clearNotifications() {
+        actionCards.removeAll();
+        earlierCards.removeAll();
+        pendingCount = 0;
+        statusLabel.setText("");
+        statusLabel.setVisible(false);
+        earlierLabel.setVisible(false);
+        emptyLabel.setVisible(true);
+        revalidate();
+        repaint();
+    }
+
+    /** Displays the notification loading state. */
+    public void showLoading() {
+        clearNotifications();
+        emptyLabel.setVisible(false);
+        statusLabel.setText("Loading notifications...");
+        statusLabel.setVisible(true);
+    }
+
+    /**
+     * Displays a loading failure without retaining old notifications.
+     *
+     * @param message the error message
+     */
+    public void showLoadingError(String message) {
+        clearNotifications();
+        emptyLabel.setVisible(false);
+        statusLabel.putClientProperty("html.disable", Boolean.TRUE);
+        statusLabel.setText(message);
+        statusLabel.setVisible(true);
+    }
+
+    /**
+     * Replaces the inbox with the latest notification items.
+     *
+     * @param notifications the notification presentation items
+     */
+    public void showNotifications(List<NotificationItem> notifications) {
+        clearNotifications();
+
+        for (NotificationItem item : notifications) {
+            switch (item.type()) {
+                case NEW_FRIEND_REQUEST ->
+                        addNotificationMessage(item.message(), "View friends",
+                                ViewNames.FRIENDS);
+                case NEW_EXPENSE_ADDED ->
+                        addNotificationMessage(item.message(), "View expenses",
+                                ViewNames.EXPENSE);
+                case FRIEND_REQUEST_DENIED, EXPENSE_CONFIRMED,
+                        EXPENSE_DENIED, EXPENSE_PAID ->
+                        addNotificationMessage(item.message(), null, null);
+            }
+        }
+
+        emptyLabel.setVisible(notifications.isEmpty());
+        revalidate();
+        repaint();
+    }
+
+    private void addNotificationMessage(
+            String message, String buttonText, String targetView) {
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout(Theme.PAD, 0));
+
+        JLabel label = Theme.label("", Theme.BODY, Theme.TEXT);
+        label.putClientProperty("html.disable", Boolean.TRUE);
+        label.setText(message);
+
+        card.add(label, BorderLayout.CENTER);
+
+        if (buttonText != null) {
+            JButton button = Theme.secondaryButton(buttonText);
+            button.addActionListener(
+                    event -> viewManagerModel.setActiveView(targetView));
+            card.add(button, BorderLayout.EAST);
+            addCard(actionCards, card);
+            pendingCount++;
+        } else {
+            addCard(earlierCards, card);
+            earlierLabel.setVisible(true);
+        }
+
+        emptyLabel.setVisible(false);
     }
 
     private void addActionCard(String type, String message, String yesText,

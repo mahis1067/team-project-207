@@ -77,6 +77,47 @@ class AddIndExpenseNotificationTest {
     assertNull(context.presenter.failure);
   }
 
+  @Test
+  void nullInputDoesNotPublishNotification() {
+    TestContext context = new TestContext();
+
+    AddIndExpenseInteractor interactor =
+        new AddIndExpenseInteractor(
+            context.dataAccess,
+            context.session,
+            context.presenter,
+            context.notifications);
+
+    interactor.execute(null);
+
+    assertNull(context.dataAccess.savedExpense);
+    assertEquals(0, context.notifications.addedCount);
+    assertNull(context.presenter.success);
+    assertEquals("Choose the other participant.",
+        context.presenter.failure);
+  }
+
+  @Test
+  void missingParticipantDoesNotPublishNotification() {
+    TestContext context = new TestContext();
+
+    AddIndExpenseInteractor interactor =
+        new AddIndExpenseInteractor(
+            context.dataAccess,
+            context.session,
+            context.presenter,
+            context.notifications);
+
+    interactor.execute(new AddIndExpenseInputData(
+        null, "Groceries", 10.10));
+
+    assertNull(context.dataAccess.savedExpense);
+    assertEquals(0, context.notifications.addedCount);
+    assertNull(context.presenter.success);
+    assertEquals("Choose the other participant.",
+        context.presenter.failure);
+  }
+
   private static class TestContext {
     private final User payer = new User(
         UUID.randomUUID(), "payer", "", "", "", new ArrayList<>());

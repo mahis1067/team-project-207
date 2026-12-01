@@ -24,6 +24,7 @@ public final class Main {
                     .addExpenseView()
                     .addNotificationsView()
                     .addAuthUseCases()
+                    .addNotificationUseCases()
                     .build();
             app.setVisible(true);
         });

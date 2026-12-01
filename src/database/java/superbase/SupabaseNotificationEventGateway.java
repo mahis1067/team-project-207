@@ -11,8 +11,8 @@ import java.util.UUID;
 /**
  * Persists application notification events through Supabase.
  *
- * <p>Payload fields are provisional until the notification
- * entity and factory contract is finalized.
+ * <p>Payload fields follow the notification entity and factory
+ * contract for persisted notification records.
  */
 public class SupabaseNotificationEventGateway
     implements NotificationEventGateway {
