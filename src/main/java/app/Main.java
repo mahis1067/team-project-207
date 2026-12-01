@@ -23,6 +23,8 @@ public final class Main {
                     .addFriendsView()
                     .addExpenseView()
                     .addAuthUseCases()
+                    .addAuthUseCases()
+                    .addViewDashboardUseCase()
                     .build();
             app.setVisible(true);
         });

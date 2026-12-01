@@ -35,6 +35,11 @@ import interface_adapters.signup.SignUpController;
 import interface_adapters.signup.SignUpPresenter;
 import superbase.PostgresDataSource;
 import superbase.SupabaseUserDao;
+import app_buisness_rules.view_dashboard.ViewDashboardInteractor;
+import interface_adapters.view_dashboard.ViewDashboardController;
+import interface_adapters.view_dashboard.ViewDashboardPresenter;
+import interface_adapters.view_dashboard.ViewDashboardViewModel;
+import superbase.SupabaseViewDashboardDataAccess;
 
 /**
  * Builds the application: creates every view, wires every use case,
@@ -161,9 +166,25 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Connects the dashboard to the view dashboard use case.
+     * Call this after the dashboard view is added.
+     *
+     * @return this builder
+     */
+    public AppBuilder addViewDashboardUseCase() {
+        ViewDashboardViewModel viewModel = new ViewDashboardViewModel();
+        ViewDashboardInteractor interactor = new ViewDashboardInteractor(
+                new SupabaseViewDashboardDataAccess(new PostgresDataSource()),
+                new ViewDashboardPresenter(viewModel));
+        dashboardView.setViewDashboard(
+                new ViewDashboardController(interactor), viewModel);
+        return this;
+    }
+
     // TODO (teammates): add a method per use case, e.g.
     //   addExpenseUseCase, updateExpenseUseCase, confirmExpenseUseCase,
-    //   addFriendUseCase, viewDashboardUseCase, viewHistoryUseCase
+    //   addFriendUseCase
 
     /**
      * Builds the main window.
