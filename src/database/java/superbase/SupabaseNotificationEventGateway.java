@@ -5,6 +5,7 @@ import entities.expenses.Expense;
 import entities.users.User;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -22,7 +23,13 @@ public class SupabaseNotificationEventGateway
               String type, String payload) throws SQLException;
   }
 
+  @FunctionalInterface
+  interface UsernameLookup {
+    Optional<String> findUsername(UUID userId) throws SQLException;
+  }
+
   private final NotificationSink sink;
+  private final UsernameLookup usernameLookup;
 
   /**
    * Creates the production database gateway.
@@ -30,26 +37,30 @@ public class SupabaseNotificationEventGateway
    * @param source PostgreSQL connection provider
    */
   public SupabaseNotificationEventGateway(PostgresDataSource source) {
-    this(new SupabaseNotificationDao(source)::send);
+    this(new SupabaseNotificationDao(source)::send,
+        new SupabaseUserDao(source)::findUsernameById);
   }
 
-  /** Creates a gateway with an injectable persistence sink for tests. */
-  SupabaseNotificationEventGateway(NotificationSink sink) {
+  /** Creates a gateway with injectable persistence and username lookup. */
+  SupabaseNotificationEventGateway(
+      NotificationSink sink, UsernameLookup usernameLookup) {
     this.sink = java.util.Objects.requireNonNull(sink);
+    this.usernameLookup =
+        java.util.Objects.requireNonNull(usernameLookup);
   }
 
   @Override
   public void friendRequestSent(UUID senderId, UUID receiverId) {
     validateUsers(senderId, receiverId);
     publish(senderId, receiverId, "NEW_FRIEND_REQUEST",
-        "{\"senderId\":" + jsonString(senderId.toString()) + "}");
+        friendRequestPayload(senderId));
   }
 
   @Override
   public void friendRequestDenied(UUID senderId, UUID receiverId) {
     validateUsers(senderId, receiverId);
     publish(senderId, receiverId, "FRIEND_REQUEST_DENIED",
-        "{\"senderId\":" + jsonString(senderId.toString()) + "}");
+        friendRequestPayload(senderId));
   }
 
   @Override
@@ -94,14 +105,31 @@ public class SupabaseNotificationEventGateway
     }
 
     String payload = "{"
-        + "\"expenseId\":" + jsonString(expense.getExpenseId().toString())
-        + ",\"description\":" + jsonString(expense.getDescription())
+        + "\"senderUsername\":" + jsonString(expense.getPayer().getUsername())
+        + ",\"expenseId\":" + jsonString(expense.getExpenseId().toString())
+        + ",\"expenseName\":" + jsonString(expense.getDescription())
         + ",\"amount\":" + Double.toString(expense.getAmount())
         + ",\"payerId\":" + jsonString(payerId.toString())
         + ",\"otherParticipantId\":" + jsonString(receiverId.toString())
         + "}";
 
     publish(payerId, receiverId, "NEW_EXPENSE_ADDED", payload);
+  }
+
+  private String friendRequestPayload(UUID senderId) {
+    try {
+      String username = usernameLookup.findUsername(senderId)
+          .filter(value -> !value.isBlank())
+          .orElseThrow(() -> new IllegalStateException(
+              "Notification sender username not found."));
+
+      return "{\"senderUsername\":" + jsonString(username)
+          + ",\"senderId\":" + jsonString(senderId.toString())
+          + "}";
+    } catch (SQLException exception) {
+      throw new IllegalStateException(
+          "Unable to resolve notification sender username.", exception);
+    }
   }
 
   private static void validateUsers(UUID senderId, UUID receiverId) {

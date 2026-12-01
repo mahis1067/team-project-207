@@ -73,6 +73,30 @@ public class SupabaseUserDao {
     }
 
     /**
+     * Finds the username associated with a user ID.
+     *
+     * @param userId the unique identifier of the user
+     * @return the username, or empty if the user does not exist
+     * @throws SQLException on database error
+     */
+    public Optional<String> findUsernameById(UUID userId)
+            throws SQLException {
+        java.util.Objects.requireNonNull(userId, "userId");
+
+        String sql = "select username from users where id = ?";
+        try (Connection c = source.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setObject(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(rs.getString("username"));
+            }
+        }
+    }
+
+    /**
      * @param username the username to check
      * @return true if a user with that username exists
      * @throws SQLException on database error
