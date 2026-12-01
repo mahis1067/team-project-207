@@ -3,7 +3,6 @@ package superbase;
 import app_buisness_rules.friend_requests.SendFriendRequestDataAccessInterface;
 import entities.users.Friendship;
 import entities.users.FriendshipFactory;
-import entities.users.FriendshipStatus;
 import entities.users.User;
 import entities.users.UserFactory;
 import java.sql.SQLException;
@@ -60,7 +59,7 @@ public class SupabaseSendFriendRequestDataAccess
       return FriendshipFactory.create(
           sender,
           receiver,
-          FriendshipStatus.valueOf(status),
+          SupabaseFriendshipStatusMapper.toDomainStatus(status),
           null);
     } catch (SQLException exception) {
       throw new FriendRequestDatabaseException(
