@@ -41,37 +41,30 @@ public final class NotificationFactory {
 
     String senderUsername = getText(payload, Notification.SENDER_USERNAME_KEY);
     NotificationType notificationType = NotificationType.valueOf(type);
-    if (notificationType == NotificationType.NEW_FRIEND_REQUEST) {
-      return new NotifNewFriendRequest(
+    return switch (notificationType) {
+      case NEW_FRIEND_REQUEST -> new NotifNewFriendRequest(
           id, senderId, receiverId, read, createdAt, senderUsername);
-    } else if (notificationType == NotificationType.FRIEND_REQUEST_DENIED) {
-      return new NotifFriendRequestDenied(
+      case FRIEND_REQUEST_DENIED -> new NotifFriendRequestDenied(
           id, senderId, receiverId, read, createdAt, senderUsername);
-    } else if (notificationType == NotificationType.NEW_EXPENSE_ADDED) {
-      return new NotifNewExpenseAdded(
+      case NEW_EXPENSE_ADDED -> new NotifNewExpenseAdded(
           id, senderId, receiverId, read, createdAt, senderUsername,
           getExpenseId(payload),
           getText(payload, Notification.EXPENSE_NAME_KEY),
           getAmount(payload));
-    } else if (notificationType == NotificationType.EXPENSE_CONFIRMED) {
-      return new NotifExpenseConfirmed(
+      case EXPENSE_CONFIRMED -> new NotifExpenseConfirmed(
           id, senderId, receiverId, read, createdAt, senderUsername,
           getExpenseId(payload),
           getText(payload, Notification.EXPENSE_NAME_KEY));
-    } else if (notificationType == NotificationType.EXPENSE_DENIED) {
-      return new NotifExpenseDenied(
+      case EXPENSE_DENIED -> new NotifExpenseDenied(
           id, senderId, receiverId, read, createdAt, senderUsername,
           getExpenseId(payload),
           getText(payload, Notification.EXPENSE_NAME_KEY));
-    } else if (notificationType == NotificationType.EXPENSE_PAID) {
-      return new NotifExpensePaid(
+      case EXPENSE_PAID -> new NotifExpensePaid(
           id, senderId, receiverId, read, createdAt, senderUsername,
           getExpenseId(payload),
           getText(payload, Notification.EXPENSE_NAME_KEY),
           getAmount(payload));
-    } else {
-      throw new IllegalArgumentException("Unknown notification type: " + type);
-    }
+    };
   }
 
   private static String getText(Map<String, Object> payload, String key) {
