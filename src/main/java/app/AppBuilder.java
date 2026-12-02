@@ -212,7 +212,8 @@ public class AppBuilder {
               notificationsView,
               viewManagerModel,
               sessionState,
-              new SupabaseLoadNotificationsDataAccess(dao));
+              new SupabaseLoadNotificationsDataAccess(dao),
+              loginViewModel::getCurrencyType);
     }
 
     return this;

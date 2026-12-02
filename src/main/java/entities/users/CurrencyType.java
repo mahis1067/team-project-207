@@ -176,6 +176,27 @@ public enum CurrencyType {
     return name();
   }
 
+  /**
+   * Formats an amount with this currency's symbol and ISO code.
+   *
+   * @param amount the amount to format
+   * @return the formatted amount, including the ISO code
+   */
+  public String formatAmount(double amount) {
+    String amountText = String.format(java.util.Locale.ROOT, "%,.2f", amount);
+    String symbol;
+    try {
+      symbol = java.util.Currency.getInstance(getCode()).getSymbol(java.util.Locale.US);
+    } catch (IllegalArgumentException exception) {
+      symbol = getCode();
+    }
+
+    if (symbol == null || symbol.isBlank() || symbol.equals(getCode())) {
+      return amountText + " " + getCode();
+    }
+    return symbol + amountText + " " + getCode();
+  }
+
   @Override
   public String toString() {
     return name() + " - " + displayName;

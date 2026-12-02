@@ -3,6 +3,7 @@ package frameworks_and_drivers.view;
 import interface_adapters.load_notifications.NotificationItem;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
+import entities.users.CurrencyType;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -117,9 +118,27 @@ public class NotificationsView extends JPanel {
    * @param share the user's share, e.g. "12.50"
    */
   public void addExpense(String name, String description, String share) {
+    addExpense(name, description, share, CurrencyType.USD);
+  }
+
+  /**
+   * Shows an expense using the recipient's preferred currency.
+   *
+   * @param name the person who added the expense
+   * @param description what the expense was for
+   * @param share the user's share as a numeric string
+   * @param currencyType the recipient's currency
+   */
+  public void addExpense(
+      String name, String description, String share, CurrencyType currencyType) {
     addActionCard(
         "Expense",
-        bold(name) + " added “" + description + "”. Your share is $" + share + ".",
+        bold(name)
+            + " added “"
+            + description
+            + "”. Your share is "
+            + currencyType.formatAmount(Double.parseDouble(share))
+            + ".",
         "Confirm",
         "Deny",
         ViewNames.EXPENSE);

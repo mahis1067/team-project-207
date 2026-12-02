@@ -1,5 +1,8 @@
 package entities.notifications;
 
+import entities.expenses.ExpenseFactory;
+import entities.expenses.ExchangeRatesProvider;
+import entities.users.CurrencyType;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -86,8 +89,33 @@ public class NotifExpensePaid extends Notification {
 
   @Override
   public String getMessage() {
+    return getMessage(CurrencyType.USD);
+  }
+
+  @Override
+  public String getMessage(CurrencyType currencyType) {
     return String.format(
-        "%s paid the expense: %s ($%.2f).", senderUsername, expenseName, amount);
+        "%s paid the expense: %s (%s).",
+        senderUsername,
+        expenseName,
+        currencyType.formatAmount(
+            ExpenseFactory.convertAmount(amount, CurrencyType.USD, currencyType)));
+  }
+
+  /**
+   * Returns this USD-based amount using supplied rates for the recipient's currency.
+   *
+   * @param currencyType the currency to use for display
+   * @param ratesProvider current rates based on USD
+   * @return the formatted message
+   */
+  public String getMessage(
+      CurrencyType currencyType, ExchangeRatesProvider ratesProvider) {
+    double displayAmount =
+        ExpenseFactory.convertAmount(amount, CurrencyType.USD, currencyType, ratesProvider);
+    return String.format(
+        "%s paid the expense: %s (%s).",
+        senderUsername, expenseName, currencyType.formatAmount(displayAmount));
   }
 
   @Override

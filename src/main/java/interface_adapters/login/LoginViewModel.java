@@ -1,5 +1,6 @@
 package interface_adapters.login;
 
+import entities.users.CurrencyType;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.UUID;
@@ -18,6 +19,7 @@ public class LoginViewModel {
 
     private UUID userId;
     private String username;
+    private CurrencyType currencyType = CurrencyType.USD;
     private String errorMessage;
     private boolean successful;
 
@@ -28,8 +30,20 @@ public class LoginViewModel {
      * @param username the authenticated username
      */
     public void setSuccess(UUID userId, String username) {
+        setSuccess(userId, username, CurrencyType.USD);
+    }
+
+    /**
+     * Updates the state after successful login.
+     *
+     * @param userId the authenticated user's ID
+     * @param username the authenticated username
+     * @param currencyType the authenticated user's preferred currency
+     */
+    public void setSuccess(UUID userId, String username, CurrencyType currencyType) {
         this.userId = userId;
         this.username = username;
+        this.currencyType = java.util.Objects.requireNonNull(currencyType, "currencyType");
         this.errorMessage = null;
         this.successful = true;
         support.firePropertyChange(STATE, null, this);
@@ -43,6 +57,7 @@ public class LoginViewModel {
     public void setError(String errorMessage) {
         this.userId = null;
         this.username = null;
+        this.currencyType = CurrencyType.USD;
         this.errorMessage = errorMessage;
         this.successful = false;
         support.firePropertyChange(STATE, null, this);
@@ -73,6 +88,11 @@ public class LoginViewModel {
      */
     public String getUsername() {
         return username;
+    }
+
+    /** Returns the authenticated user's preferred currency. */
+    public CurrencyType getCurrencyType() {
+        return currencyType;
     }
 
     /**

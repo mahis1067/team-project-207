@@ -1,5 +1,6 @@
 package entities.notifications;
 
+import entities.users.CurrencyType;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -62,6 +63,16 @@ public abstract class Notification {
    * @return the notification message
    */
   public abstract String getMessage();
+
+  /**
+   * Returns this notification message formatted in a user's preferred currency.
+   *
+   * @param currencyType the currency to use for display
+   * @return the formatted message
+   */
+  public String getMessage(CurrencyType currencyType) {
+    return getMessage();
+  }
 
   /**
    * Returns the details specific to this kind of notification.

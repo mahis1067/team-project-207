@@ -5,6 +5,7 @@ import interface_adapters.logout.LogoutController;
 import interface_adapters.logout.LogoutViewModel;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
+import entities.users.CurrencyType;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.GridLayout;
@@ -33,10 +34,17 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     private LogoutController logoutController;
     /** ID of the logged-in user, needed to log out. */
     private UUID currentUserId;
+    private CurrencyType currentCurrency = CurrencyType.USD;
 
     /** Greets the logged-in user. */
     private final JLabel welcomeLabel =
             Theme.label("Welcome back!", Theme.TITLE, Theme.TEXT);
+    private final JLabel youOweAmount =
+            Theme.label(CurrencyType.USD.formatAmount(0), Theme.STAT, Theme.RED);
+    private final JLabel owedToYouAmount =
+            Theme.label(CurrencyType.USD.formatAmount(0), Theme.STAT, Theme.GREEN);
+    private final JLabel netBalanceAmount =
+            Theme.label(CurrencyType.USD.formatAmount(0), Theme.STAT, Theme.TEXT);
 
     /**
      * Builds the dashboard.
@@ -87,11 +95,15 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         if (evt.getSource() == loginViewModel
                 && loginViewModel.isSuccessful()) {
             currentUserId = loginViewModel.getUserId();
+            currentCurrency = loginViewModel.getCurrencyType();
             welcomeLabel.setText(
                     "Welcome back, " + loginViewModel.getUsername() + "!");
+            updateCurrencyAmounts();
         } else if (evt.getSource() == logoutViewModel
                 && logoutViewModel.isSuccessful()) {
             currentUserId = null;
+            currentCurrency = CurrencyType.USD;
+            updateCurrencyAmounts();
             viewManagerModel.setActiveView(ViewNames.LOGIN);
         }
     }
@@ -117,9 +129,9 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         JPanel stats =
                 new JPanel(new GridLayout(1, STAT_COLUMNS, Theme.PAD, 0));
         stats.setOpaque(false);
-        stats.add(statCard("You owe", "$0.00", Theme.RED));
-        stats.add(statCard("Owed to you", "$0.00", Theme.GREEN));
-        stats.add(statCard("Net balance", "$0.00", Theme.TEXT));
+        stats.add(statCard("You owe", youOweAmount, Theme.RED));
+        stats.add(statCard("Owed to you", owedToYouAmount, Theme.GREEN));
+        stats.add(statCard("Net balance", netBalanceAmount, Theme.TEXT));
 
         JPanel top = new JPanel(new BorderLayout(0, Theme.PAD));
         top.setOpaque(false);
@@ -144,12 +156,20 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         }
     }
 
-    private static JPanel statCard(String title, String amount,
+    private void updateCurrencyAmounts() {
+        String zeroAmount = currentCurrency.formatAmount(0);
+        youOweAmount.setText(zeroAmount);
+        owedToYouAmount.setText(zeroAmount);
+        netBalanceAmount.setText(zeroAmount);
+    }
+
+    private static JPanel statCard(String title, JLabel amount,
                                    Color color) {
         JPanel card = Theme.card();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.add(Theme.label(title, Theme.SMALL, Theme.MUTED));
-        card.add(Theme.label(amount, Theme.STAT, color));
+        amount.setForeground(color);
+        card.add(amount);
         return card;
     }
 

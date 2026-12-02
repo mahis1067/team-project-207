@@ -3,6 +3,7 @@ package frameworks_and_drivers.view;
 import app_business_rules.load_notifications.LoadNotificationsDataAccessInterface;
 import app_business_rules.load_notifications.LoadNotificationsInteractor;
 import app_business_rules.logout.SessionState;
+import entities.users.CurrencyType;
 import interface_adapters.load_notifications.LoadNotificationsController;
 import interface_adapters.load_notifications.LoadNotificationsPresenter;
 import interface_adapters.load_notifications.LoadNotificationsViewModel;
@@ -10,6 +11,7 @@ import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import javax.swing.SwingUtilities;
@@ -22,6 +24,7 @@ public final class NotificationLoadingCoordinator {
   private final ViewManagerModel navigation;
   private final SessionState session;
   private final LoadNotificationsDataAccessInterface dataAccess;
+  private final Supplier<CurrencyType> currencySupplier;
 
   private SwingWorker<LoadNotificationsViewModel, Void> worker;
   private long generation;
@@ -39,10 +42,29 @@ public final class NotificationLoadingCoordinator {
       ViewManagerModel navigation,
       SessionState session,
       LoadNotificationsDataAccessInterface dataAccess) {
+    this(view, navigation, session, dataAccess, () -> CurrencyType.USD);
+  }
+
+  /**
+   * Creates the coordinator and uses the supplied currency for notification display.
+   *
+   * @param view the notifications screen
+   * @param navigation the application navigation model
+   * @param session the authenticated session
+   * @param dataAccess the notification persistence boundary
+   * @param currencySupplier provides the authenticated user's currency
+   */
+  public NotificationLoadingCoordinator(
+      NotificationsView view,
+      ViewManagerModel navigation,
+      SessionState session,
+      LoadNotificationsDataAccessInterface dataAccess,
+      Supplier<CurrencyType> currencySupplier) {
     this.view = Objects.requireNonNull(view);
     this.navigation = Objects.requireNonNull(navigation);
     this.session = Objects.requireNonNull(session);
     this.dataAccess = Objects.requireNonNull(dataAccess);
+    this.currencySupplier = Objects.requireNonNull(currencySupplier);
 
     navigation.addPropertyChangeListener(
         event -> {
@@ -89,7 +111,9 @@ public final class NotificationLoadingCoordinator {
             LoadNotificationsController controller =
                 new LoadNotificationsController(
                     new LoadNotificationsInteractor(
-                        dataAccess, new LoadNotificationsPresenter(model), requestSession));
+                        dataAccess,
+                        new LoadNotificationsPresenter(model, currencySupplier),
+                        requestSession));
 
             controller.execute();
             return model;
