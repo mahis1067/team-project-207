@@ -9,6 +9,8 @@ import interface_adapters.individual_expenses.RemoveIndExpenseViewModel;
 import interface_adapters.individual_expenses.UpdateIndExpensePresenter;
 import interface_adapters.individual_expenses.UpdateIndExpenseViewModel;
 import interface_adapters.session.InMemorySessionState;
+import entities.users.User;
+import entities.users.UserFactory;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,8 +79,17 @@ class ExpenseFailurePathsTest {
     UpdateIndExpenseViewModel viewModel = new UpdateIndExpenseViewModel();
 
     UpdateIndExpenseDataAccessInterface dataAccess =
-        (id, requester, description, amount) -> {
-          throw new IllegalStateException("Simulated database failure.");
+        new UpdateIndExpenseDataAccessInterface() {
+          @Override
+          public User findUser(UUID userId) {
+            return UserFactory.create(userId, "payer", "", "", "", java.util.List.of());
+          }
+
+          @Override
+          public boolean updateExpense(
+              UUID id, UUID requester, String description, double amount) {
+            throw new IllegalStateException("Simulated database failure.");
+          }
         };
 
     UpdateIndExpenseInteractor interactor =
@@ -113,8 +124,18 @@ class ExpenseFailurePathsTest {
     UpdateIndExpenseViewModel viewModel = new UpdateIndExpenseViewModel();
 
     UpdateIndExpenseDataAccessInterface dataAccess =
-        (id, requester, description, amount) ->
-            fail("Invalid input must not access persistence.");
+        new UpdateIndExpenseDataAccessInterface() {
+          @Override
+          public User findUser(UUID userId) {
+            return UserFactory.create(userId, "payer", "", "", "", java.util.List.of());
+          }
+
+          @Override
+          public boolean updateExpense(
+              UUID id, UUID requester, String description, double amount) {
+            throw new AssertionError("Invalid input must not access persistence.");
+          }
+        };
 
     UpdateIndExpenseInteractor interactor =
         new UpdateIndExpenseInteractor(

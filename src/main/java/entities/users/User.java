@@ -13,6 +13,7 @@ public class User {
   private String firstName;
   private String lastName;
   private List<UUID> friendships;
+  private CurrencyType currencyType;
 
   /**
    * Creates a user with the given profile and friendship information.
@@ -31,12 +32,35 @@ public class User {
       String firstName,
       String lastName,
       List<UUID> friendships) {
+    this(userId, username, passwordHash, firstName, lastName, friendships, CurrencyType.USD);
+  }
+
+  /**
+   * Creates a user with profile, currency, and friendship information.
+   *
+   * @param userId the unique identifier of the user
+   * @param username the username
+   * @param passwordHash the hashed password
+   * @param firstName the user's first name
+   * @param lastName the user's last name
+   * @param friendships the IDs of the user's friends
+   * @param currencyType the user's preferred currency
+   */
+  public User(
+      UUID userId,
+      String username,
+      String passwordHash,
+      String firstName,
+      String lastName,
+      List<UUID> friendships,
+      CurrencyType currencyType) {
     this.userId = userId;
     this.username = username;
     this.passwordHash = passwordHash;
     this.firstName = firstName;
     this.lastName = lastName;
     this.friendships = new ArrayList<>(friendships);
+    this.currencyType = java.util.Objects.requireNonNull(currencyType, "currencyType");
   }
 
   /**
@@ -91,5 +115,10 @@ public class User {
    */
   public List<UUID> getFriendships() {
     return new ArrayList<>(friendships);
+  }
+
+  /** Returns the user's preferred currency. */
+  public CurrencyType getCurrencyType() {
+    return currencyType;
   }
 }

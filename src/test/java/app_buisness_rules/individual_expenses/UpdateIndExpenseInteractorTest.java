@@ -10,6 +10,8 @@ import interface_adapters.individual_expenses.UpdateIndExpenseController;
 import interface_adapters.individual_expenses.UpdateIndExpensePresenter;
 import interface_adapters.individual_expenses.UpdateIndExpenseViewModel;
 import interface_adapters.session.InMemorySessionState;
+import entities.users.User;
+import entities.users.UserFactory;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -123,6 +125,11 @@ class UpdateIndExpenseInteractorTest {
 
   /** Stores the expense test results in memory. */
   private class TestExpenseDataAccess implements UpdateIndExpenseDataAccessInterface {
+    @Override
+    public User findUser(UUID id) {
+      return UserFactory.create(id, "payer", "", "", "", java.util.List.of());
+    }
+
     @Override
     public boolean updateExpense(UUID id, UUID requester, String description, double amount) {
       changed = expenseId.equals(id) && payerId.equals(requester);

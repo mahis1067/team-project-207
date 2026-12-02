@@ -75,7 +75,7 @@ public class ExpenseView extends JPanel {
         JPanel fields = new JPanel(new GridLayout(2, 2, Theme.PAD, Theme.PAD));
         fields.setOpaque(false);
         fields.add(new LabelledField("What was it for?", descriptionField));
-        fields.add(new LabelledField("Total amount ($)", amountField));
+        fields.add(new LabelledField("Total amount in your account currency", amountField));
         fields.add(new LabelledField("Paid by", paidByBox));
         fields.add(new LabelledField("Category", categoryBox));
 

@@ -35,7 +35,8 @@ public class SupabaseSendFriendRequestDataAccess
               row.passwordHash(),
               row.firstName(),
               row.lastName(),
-              Collections.emptyList()))
+              Collections.emptyList(),
+              row.currencyType()))
           .orElse(null);
     } catch (SQLException exception) {
       throw new FriendRequestDatabaseException(

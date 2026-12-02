@@ -28,6 +28,21 @@ class UserFactoryTest {
     assertEquals("First", user.getFirstName());
     assertEquals("Last", user.getLastName());
     assertEquals(List.of(friendId), user.getFriendships());
+    assertEquals(CurrencyType.USD, user.getCurrencyType());
+  }
+
+  @Test
+  void createsUserWithSelectedCurrency() {
+    User user = UserFactory.create(
+        UUID.randomUUID(),
+        "username",
+        "password-hash",
+        "First",
+        "Last",
+        List.of(),
+        CurrencyType.INR);
+
+    assertEquals(CurrencyType.INR, user.getCurrencyType());
   }
 
   /** Rejects a missing persisted user ID or friendship list. */

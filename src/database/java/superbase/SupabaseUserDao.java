@@ -1,5 +1,6 @@
 package superbase;
 
+import entities.users.CurrencyType;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -22,7 +23,18 @@ public class SupabaseUserDao {
 
   /** A row of the users table. */
   public record UserRow(
-      UUID id, String username, String passwordHash, String firstName, String lastName) {}
+      UUID id,
+      String username,
+      String passwordHash,
+      String firstName,
+      String lastName,
+      CurrencyType currencyType) {
+
+    public UserRow(
+        UUID id, String username, String passwordHash, String firstName, String lastName) {
+      this(id, username, passwordHash, firstName, lastName, CurrencyType.USD);
+    }
+  }
 
   /**
    * Inserts a user. The password must already be hashed.
@@ -36,15 +48,38 @@ public class SupabaseUserDao {
    */
   public UUID save(String username, String passwordHash, String firstName, String lastName)
       throws SQLException {
+    return save(username, passwordHash, firstName, lastName, CurrencyType.USD);
+  }
+
+  /**
+   * Inserts a user with their preferred currency. The password must already be hashed.
+   *
+   * @param username unique username
+   * @param passwordHash hashed password
+   * @param firstName first name
+   * @param lastName last name
+   * @param currencyType preferred currency
+   * @return the generated user id
+   * @throws SQLException if the insert fails (e.g. duplicate username)
+   */
+  public UUID save(
+      String username,
+      String passwordHash,
+      String firstName,
+      String lastName,
+      CurrencyType currencyType)
+      throws SQLException {
+    java.util.Objects.requireNonNull(currencyType, "currencyType");
     String sql =
-        "insert into users (username, password_hash, first_name, last_name) "
-            + "values (?, ?, ?, ?) returning id";
+        "insert into users (username, password_hash, first_name, last_name, currency) "
+            + "values (?, ?, ?, ?, ?) returning id";
     try (Connection c = source.getConnection();
         PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setString(1, username);
       ps.setString(2, passwordHash);
       ps.setString(3, firstName);
       ps.setString(4, lastName);
+      ps.setString(5, currencyType.getCode());
       try (ResultSet rs = ps.executeQuery()) {
         rs.next();
         return rs.getObject("id", UUID.class);
@@ -61,7 +96,7 @@ public class SupabaseUserDao {
    */
   public Optional<UserRow> findByUsername(String username) throws SQLException {
     String sql =
-        "select id, username, password_hash, first_name, last_name "
+        "select id, username, password_hash, first_name, last_name, currency "
             + "from users where username = ?";
     try (Connection c = source.getConnection();
         PreparedStatement ps = c.prepareStatement(sql)) {
@@ -76,7 +111,8 @@ public class SupabaseUserDao {
                 rs.getString("username"),
                 rs.getString("password_hash"),
                 rs.getString("first_name"),
-                rs.getString("last_name")));
+                rs.getString("last_name"),
+                CurrencyType.fromCode(rs.getString("currency"))));
       }
     }
   }

@@ -2,6 +2,7 @@ package interface_adapters.persistence;
 
 import entities.users.User;
 import entities.users.UserFactory;
+import entities.users.CurrencyType;
 
 import java.util.List;
 import java.util.UUID;
@@ -32,6 +33,27 @@ public final class UserMapper {
             String firstName,
             String lastName,
             List<UUID> friendships) {
+        return toUser(
+                userId,
+                username,
+                passwordHash,
+                firstName,
+                lastName,
+                friendships,
+                CurrencyType.USD);
+    }
+
+    /**
+     * Creates a user with the preferred currency read from persistence.
+     */
+    public static User toUser(
+            UUID userId,
+            String username,
+            String passwordHash,
+            String firstName,
+            String lastName,
+            List<UUID> friendships,
+            CurrencyType currencyType) {
 
         return UserFactory.create(
                 userId,
@@ -39,6 +61,7 @@ public final class UserMapper {
                 passwordHash,
                 firstName,
                 lastName,
-                friendships);
+                friendships,
+                currencyType);
     }
 }

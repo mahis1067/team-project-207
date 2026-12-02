@@ -38,7 +38,8 @@ public class SupabaseAuthDataAccess
                     user.getUsername(),
                     user.getPasswordHash(),
                     user.getFirstName(),
-                    user.getLastName());
+                    user.getLastName(),
+                    user.getCurrencyType());
         } catch (SQLException exception) {
             throw new IllegalStateException(
                     "Failed to save user.", exception);
@@ -55,7 +56,8 @@ public class SupabaseAuthDataAccess
                             row.passwordHash(),
                             row.firstName(),
                             row.lastName(),
-                            Collections.emptyList()))
+                            Collections.emptyList(),
+                            row.currencyType()))
                     .orElse(null);
         } catch (SQLException exception) {
             throw new IllegalStateException(

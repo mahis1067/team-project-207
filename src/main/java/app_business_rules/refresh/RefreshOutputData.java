@@ -1,5 +1,6 @@
 package app_business_rules.refresh;
 
+import entities.users.CurrencyType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -29,16 +30,27 @@ public class RefreshOutputData {
         private final String username;
         private final String firstName;
         private final String lastName;
+        private final CurrencyType currencyType;
 
         public UserSnapshot(
                 UUID userId,
                 String username,
                 String firstName,
                 String lastName) {
+            this(userId, username, firstName, lastName, CurrencyType.USD);
+        }
+
+        public UserSnapshot(
+                UUID userId,
+                String username,
+                String firstName,
+                String lastName,
+                CurrencyType currencyType) {
             this.userId = userId;
             this.username = username;
             this.firstName = firstName;
             this.lastName = lastName;
+            this.currencyType = java.util.Objects.requireNonNull(currencyType, "currencyType");
         }
 
         public UUID getUserId() {
@@ -55,6 +67,10 @@ public class RefreshOutputData {
 
         public String getLastName() {
             return lastName;
+        }
+
+        public CurrencyType getCurrencyType() {
+            return currencyType;
         }
     }
 }

@@ -6,8 +6,11 @@ create table if not exists users (
     password_hash text not null,
     first_name text not null,
     last_name text not null,
+    currency varchar(3) not null default 'USD',
     created_at timestamptz not null default now()
 );
+
+alter table users add column if not exists currency varchar(3) not null default 'USD';
 
 create table if not exists friendships (
     id uuid primary key default gen_random_uuid(),

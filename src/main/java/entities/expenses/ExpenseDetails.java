@@ -10,7 +10,7 @@ import java.util.UUID;
  *
  * @param expenseId the expense's unique identifier
  * @param description the description of the purchase
- * @param amount the total purchase amount
+ * @param amount the total purchase amount in the payer's preferred currency
  * @param createdBy the user who entered the expense
  * @param payer the user who paid
  * @param participants the users included in the expense

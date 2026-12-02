@@ -52,7 +52,8 @@ public class SignUpInteractor implements SignUpInputBoundary {
                 || isBlank(inputData.getUsername())
                 || isBlank(inputData.getPassword())
                 || isBlank(inputData.getFirstName())
-                || isBlank(inputData.getLastName())) {
+                || isBlank(inputData.getLastName())
+                || inputData.getCurrencyType() == null) {
             presenter.prepareFailView("All fields are required.");
             return;
         }
@@ -72,7 +73,8 @@ public class SignUpInteractor implements SignUpInputBoundary {
                 passwordHash,
                 inputData.getFirstName(),
                 inputData.getLastName(),
-                new ArrayList<UUID>()
+                new ArrayList<UUID>(),
+                inputData.getCurrencyType()
         );
 
         UUID savedUserId = dataAccess.saveUser(user);

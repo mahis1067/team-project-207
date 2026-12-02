@@ -236,14 +236,15 @@ The application opens the login screen.
 The application connects to Supabase PostgreSQL through
 `PostgresDataSource` and the PostgreSQL JDBC driver.
 
-The following environment variables are required for
-database-backed operations:
+Database-backed operations require the Supabase variables.
+Non-USD currency conversions additionally require the API key.
 
 | Environment variable | Description |
 | --- | --- |
 | `SUPABASE_DB_URL` | PostgreSQL JDBC connection URL |
 | `SUPABASE_DB_USER` | Authorized database username |
 | `SUPABASE_DB_PASSWORD` | Database password |
+| `EXCHANGERATE_API_KEY` | ExchangeRate-API key used when a non-USD conversion is needed |
 
 Example configuration for Bash or Zsh:
 
@@ -251,6 +252,7 @@ Example configuration for Bash or Zsh:
 export SUPABASE_DB_URL='jdbc:postgresql://HOST:PORT/DATABASE'
 export SUPABASE_DB_USER='YOUR_DATABASE_USER'
 export SUPABASE_DB_PASSWORD='YOUR_DATABASE_PASSWORD'
+export EXCHANGERATE_API_KEY='YOUR_EXCHANGERATE_API_KEY'
 ```
 
 Replace the placeholders with the authorized connection
@@ -258,6 +260,14 @@ details provided by the project team.
 
 The database schema is stored in
 [`src/superbase/schema.sql`](src/superbase/schema.sql).
+Apply the updated schema to existing databases so the `users.currency`
+column is added; existing accounts default to USD.
+
+On Windows PowerShell, configure the API key for the current terminal with:
+
+```powershell
+$env:EXCHANGERATE_API_KEY = 'YOUR_EXCHANGERATE_API_KEY'
+```
 
 Do not execute schema initialization or destructive database
 operations against a shared database without coordinating
@@ -413,6 +423,15 @@ behavior are tracked in
 
 JDBC database connectivity should not be confused with
 a completed REST API integration.
+
+### ExchangeRate-API
+
+New accounts choose a preferred currency from the currencies supported by
+ExchangeRate-API. Expense amounts are entered in the payer's preferred
+currency and converted to USD before they are stored. USD-based amounts can
+be converted to a user's preferred currency for display. The API key must be
+available as `EXCHANGERATE_API_KEY`; USD-only operations do not require a key.
+Rates are cached until the API's published next-update time.
 
 ## Testing and Coverage
 
