@@ -7,17 +7,23 @@ import interface_adapters.load_friends.LoadFriendsViewModel;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 
 /** Screen for recording a shared expense. */
 public class ExpenseView extends JPanel {
@@ -41,9 +47,9 @@ public class ExpenseView extends JPanel {
             styledBox(new String[] {"You"});
     /** The expense category. */
     private final JComboBox<String> categoryBox = styledBox(CATEGORIES);
-    /** The friend sharing the expense. */
-    private final JComboBox<String> splitWithBox =
-            styledBox(new String[] {"Choose a friend"});
+    /** Friends sharing the expense with the payer. */
+    private final DefaultListModel<String> friendListModel = new DefaultListModel<>();
+    private final JList<String> splitWithList = new JList<>(friendListModel);
     /** Shows feedback after a button is clicked. */
     private final JLabel statusLabel =
             Theme.label(" ", Theme.SMALL, Theme.MUTED);
@@ -67,6 +73,10 @@ public class ExpenseView extends JPanel {
         this.viewManagerModel = viewManagerModel;
         this.addExpenseViewModel = addExpenseViewModel;
         this.loadFriendsViewModel = loadFriendsViewModel;
+        splitWithList.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        splitWithList.setVisibleRowCount(4);
+        splitWithList.setFont(Theme.BODY);
+        splitWithList.setBackground(Theme.WHITE);
         setLayout(new BorderLayout());
         setBackground(Theme.BACKGROUND);
         add(new NavigationBar(viewManagerModel, ViewNames.EXPENSE),
@@ -114,19 +124,16 @@ public class ExpenseView extends JPanel {
     }
 
     /**
-     * Adds a person to the "Split with" dropdown.
+     * Adds a person to the "Split with" list.
      *
      * @param name the person's name
      */
     public void addPerson(String name) {
-        splitWithBox.addItem(name);
+        friendListModel.addElement(name);
     }
 
     private void showFriends() {
-        while (splitWithBox.getItemCount() > 1) {
-            splitWithBox.removeItemAt(1);
-        }
-
+        friendListModel.clear();
         friendIds = loadFriendsViewModel.getFriendIds();
         for (String name : loadFriendsViewModel.getFriendNames()) {
             addPerson(name);
@@ -149,8 +156,11 @@ public class ExpenseView extends JPanel {
 
         JPanel split = new JPanel(new BorderLayout());
         split.setOpaque(false);
-        split.add(new LabelledField("Split equally with", splitWithBox),
-                BorderLayout.CENTER);
+        split.add(Theme.label("Split equally between friends", Theme.SMALL, Theme.MUTED),
+                BorderLayout.NORTH);
+        JScrollPane friendScrollPane = new JScrollPane(splitWithList);
+        friendScrollPane.setPreferredSize(new Dimension(200, 96));
+        split.add(friendScrollPane, BorderLayout.CENTER);
 
         JButton cancelButton = Theme.secondaryButton("Cancel");
         JButton addButton = Theme.primaryButton("Add expense");
@@ -190,14 +200,12 @@ public class ExpenseView extends JPanel {
             return;
         }
 
-        // The first item is "Choose a friend", so friend number i is i + 1.
-        UUID friendId = null;
-        int friendIndex = splitWithBox.getSelectedIndex();
-        if (friendIndex > 0) {
-            friendId = friendIds.get(friendIndex - 1);
-        }
+        List<UUID> selectedFriendIds =
+                Arrays.stream(splitWithList.getSelectedIndices())
+                        .mapToObj(friendIds::get)
+                        .toList();
 
-        addExpenseController.execute(friendId,
+        addExpenseController.execute(selectedFriendIds,
                 descriptionField.getText(), amount);
     }
 
@@ -207,10 +215,14 @@ public class ExpenseView extends JPanel {
             statusLabel.setText(state.errorMessage());
             return;
         }
-        statusLabel.setText("Expense added.");
+        int friendCount = state.expenseIds().size();
+        statusLabel.setText(
+                friendCount == 1
+                        ? "Expense added."
+                        : "Expense split with " + friendCount + " friends.");
         descriptionField.setText("");
         amountField.setText("");
-        splitWithBox.setSelectedIndex(0);
+        splitWithList.clearSelection();
     }
 
     private static JComboBox<String> styledBox(String[] options) {

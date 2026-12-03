@@ -2,9 +2,10 @@ package interface_adapters.individual_expenses;
 
 import app_buisness_rules.individual_expenses.AddIndExpenseInputBoundary;
 import app_buisness_rules.individual_expenses.AddIndExpenseInputData;
+import java.util.List;
 import java.util.UUID;
 
-/** Passes requests for adding a one-to-one expense to the use case. */
+/** Passes requests for splitting an expense across friends to the use case. */
 public class AddIndExpenseController {
 
   private final AddIndExpenseInputBoundary interactor;
@@ -21,15 +22,15 @@ public class AddIndExpenseController {
   /**
    * Submits the expense request.
    *
-   * @param otherParticipantId the other user sharing the expense
+   * @param otherParticipantIds the users sharing the expense with the payer
    * @param description what the purchase was for
    * @param amount the total purchase amount
    */
   public void execute(
-          UUID otherParticipantId,
+          List<UUID> otherParticipantIds,
           String description,
           double amount) {
     interactor.execute(new AddIndExpenseInputData(
-            otherParticipantId, description, amount));
+            otherParticipantIds, description, amount));
   }
 }

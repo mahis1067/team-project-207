@@ -2,6 +2,7 @@ package app_buisness_rules.individual_expenses;
 
 import entities.expenses.Expense;
 import entities.users.User;
+import java.util.List;
 import java.util.UUID;
 
 /** Provides the stored information needed for adding a one-to-one expense. */
@@ -16,9 +17,9 @@ public interface AddIndExpenseDataAccessInterface {
   User findUser(UUID userId);
 
   /**
-   * Saves the one-to-one expense.
+   * Saves the one-to-one expenses as a single operation.
    *
-   * @param expense the expense to save
+   * @param expenses the expenses to save
    */
-  void saveExpense(Expense expense);
+  void saveExpenses(List<Expense> expenses);
 }

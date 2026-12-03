@@ -1,16 +1,17 @@
 package app_buisness_rules.individual_expenses;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Result of adding a one-to-one expense.
+ * Result of splitting an expense into one-to-one expenses.
  *
- * @param expenseId the unique identifier of the expense
+ * @param expenseIds the unique identifiers of the generated expenses
  * @param description what the purchase was for
  * @param amount the total purchase amount
  */
 public record AddIndExpenseOutputData(
-        UUID expenseId,
+        List<UUID> expenseIds,
         String description,
         double amount) {
 }

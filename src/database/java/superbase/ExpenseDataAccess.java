@@ -6,6 +6,7 @@ import app_buisness_rules.individual_expenses.UpdateIndExpenseDataAccessInterfac
 import entities.expenses.Expense;
 import entities.users.User;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
 
 /** Adapts the expense database to the three individual expense use cases. */
@@ -33,9 +34,11 @@ public class ExpenseDataAccess implements AddIndExpenseDataAccessInterface,
   }
 
   @Override
-  public void saveExpense(Expense expense) {
+  public void saveExpenses(List<Expense> expenses) {
     try {
-      expenseDao.insert(expense);
+      for (Expense expense : expenses) {
+        expenseDao.insert(expense);
+      }
     } catch (SQLException exception) {
       throw new IllegalStateException("Unable to save the expense.", exception);
     }

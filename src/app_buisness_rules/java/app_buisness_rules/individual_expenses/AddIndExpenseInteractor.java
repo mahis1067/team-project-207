@@ -6,13 +6,16 @@ import entities.expenses.Expense;
 import entities.expenses.ExpenseDetails;
 import entities.expenses.ExpenseFactory;
 import entities.users.User;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
-/** Handles adding a one-to-one expense. */
+/** Handles splitting an expense across one-to-one expenses. */
 public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
 
   private static final double MAX_AMOUNT = 9_999_999_999.99;
@@ -62,13 +65,23 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
       presenter.prepareFailView("Sign in to manage your expenses.");
       return;
     }
-    if (input == null || input.otherParticipantId() == null) {
-      presenter.prepareFailView("Choose the other participant.");
+    if (input == null
+        || input.otherParticipantIds() == null
+        || input.otherParticipantIds().isEmpty()) {
+      presenter.prepareFailView("Choose at least one friend.");
       return;
     }
-    if (payerId.equals(input.otherParticipantId())) {
-      presenter.prepareFailView("Choose two different participants.");
-      return;
+    List<UUID> otherParticipantIds = input.otherParticipantIds();
+    Set<UUID> uniqueParticipantIds = new HashSet<>();
+    for (UUID otherParticipantId : otherParticipantIds) {
+      if (otherParticipantId == null || !uniqueParticipantIds.add(otherParticipantId)) {
+        presenter.prepareFailView("Choose each friend only once.");
+        return;
+      }
+      if (payerId.equals(otherParticipantId)) {
+        presenter.prepareFailView("Choose friends other than yourself.");
+        return;
+      }
     }
     if (input.description() == null || input.description().isBlank()) {
       presenter.prepareFailView("Enter a description.");
@@ -82,47 +95,64 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
       presenter.prepareFailView("Enter a positive amount within the limit, in whole cents.");
       return;
     }
+    long totalCents = BigDecimal.valueOf(amount).movePointRight(2).longValueExact();
+    long centsPerFriend = totalCents / otherParticipantIds.size();
+    long remainingCents = totalCents % otherParticipantIds.size();
+    if (centsPerFriend == 0) {
+      presenter.prepareFailView("The amount is too small to split among the selected friends.");
+      return;
+    }
+
     String description = input.description().strip();
-    Expense expense;
+    List<Expense> expenses = new ArrayList<>();
     try {
       User payer = dataAccess.findUser(payerId);
-      User otherParticipant = dataAccess.findUser(input.otherParticipantId());
-      if (payer == null || otherParticipant == null) {
+      if (payer == null) {
         presenter.prepareFailView("Both participants must have an account.");
         return;
       }
-      List<User> participants = new ArrayList<>();
-      participants.add(payer);
-      participants.add(otherParticipant);
-      expense =
-          ExpenseFactory.create(
-              new ExpenseDetails(
-                  UUID.randomUUID(),
-                  description,
-                  amount,
-                  payer,
-                  payer,
-                  participants,
-                  LocalDateTime.now(ZoneOffset.UTC),
-                  "pending"));
-      dataAccess.saveExpense(expense);
+      LocalDateTime dateCreated = LocalDateTime.now(ZoneOffset.UTC);
+      for (int i = 0; i < otherParticipantIds.size(); i++) {
+        User otherParticipant = dataAccess.findUser(otherParticipantIds.get(i));
+        if (otherParticipant == null) {
+          presenter.prepareFailView("Both participants must have an account.");
+          return;
+        }
+        long shareCents = centsPerFriend + (i < remainingCents ? 1 : 0);
+        double shareAmount = BigDecimal.valueOf(shareCents, 2).doubleValue();
+        expenses.add(
+            ExpenseFactory.create(
+                new ExpenseDetails(
+                    UUID.randomUUID(),
+                    description,
+                    shareAmount,
+                    payer,
+                    payer,
+                    List.of(payer, otherParticipant),
+                    dateCreated,
+                    "pending")));
+      }
+      dataAccess.saveExpenses(expenses);
     } catch (IllegalStateException exception) {
       presenter.prepareFailView("Unable to save the expense.");
       return;
     }
     if (notifications != null) {
-      try {
-        notifications.expenseAdded(expense);
-      } catch (RuntimeException notificationFailure) {
-        // Expense was saved; notification delivery is best-effort.
-        java.util.logging.Logger.getLogger(AddIndExpenseInteractor.class.getName())
-            .log(
-                java.util.logging.Level.WARNING,
-                "Expense saved, but notification publishing failed.",
-                notificationFailure);
+      for (Expense expense : expenses) {
+        try {
+          notifications.expenseAdded(expense);
+        } catch (RuntimeException notificationFailure) {
+          // Expense was saved; notification delivery is best-effort.
+          java.util.logging.Logger.getLogger(AddIndExpenseInteractor.class.getName())
+              .log(
+                  java.util.logging.Level.WARNING,
+                  "Expense saved, but notification publishing failed.",
+                  notificationFailure);
+        }
       }
     }
     presenter.prepareSuccessView(
-        new AddIndExpenseOutputData(expense.getExpenseId(), description, amount));
+        new AddIndExpenseOutputData(
+            expenses.stream().map(Expense::getExpenseId).toList(), description, amount));
   }
 }

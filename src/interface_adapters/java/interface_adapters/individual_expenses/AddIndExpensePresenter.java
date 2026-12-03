@@ -20,11 +20,11 @@ public class AddIndExpensePresenter implements AddIndExpenseOutputBoundary {
   @Override
   public void prepareSuccessView(AddIndExpenseOutputData output) {
     viewModel.setState(new AddIndExpenseViewModel.State(
-            output.expenseId(), output.description(), output.amount(), null));
+            output.expenseIds(), output.description(), output.amount(), null));
   }
 
   @Override
   public void prepareFailView(String message) {
-    viewModel.setState(new AddIndExpenseViewModel.State(null, null, 0, message));
+    viewModel.setState(new AddIndExpenseViewModel.State(java.util.List.of(), null, 0, message));
   }
 }

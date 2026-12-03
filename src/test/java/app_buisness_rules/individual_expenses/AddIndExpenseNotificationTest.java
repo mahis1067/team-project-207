@@ -11,6 +11,7 @@ import entities.expenses.Expense;
 import entities.users.User;
 import interface_adapters.session.InMemorySessionState;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,20 @@ class AddIndExpenseNotificationTest {
         context.notifications.publishedExpense.getParticipants().get(1).getUserId());
     assertNotNull(context.presenter.success);
     assertNull(context.presenter.failure);
+  }
+
+  @Test
+  void successfulSplitPublishesOneNotificationForEachFriend() {
+    TestContext context = new TestContext();
+
+    context.execute(
+        List.of(context.other.getUserId(), context.secondOther.getUserId()), "Dinner", 10.00);
+
+    assertEquals(2, context.dataAccess.savedExpenses.size());
+    assertEquals(2, context.notifications.addedCount);
+    assertEquals(2, context.notifications.publishedExpenses.size());
+    assertNotNull(context.presenter.success);
+    assertEquals(2, context.presenter.success.expenseIds().size());
   }
 
   @Test
@@ -86,7 +101,7 @@ class AddIndExpenseNotificationTest {
     assertNull(context.dataAccess.savedExpense);
     assertEquals(0, context.notifications.addedCount);
     assertNull(context.presenter.success);
-    assertEquals("Choose the other participant.", context.presenter.failure);
+    assertEquals("Choose at least one friend.", context.presenter.failure);
   }
 
   @Test
@@ -102,12 +117,14 @@ class AddIndExpenseNotificationTest {
     assertNull(context.dataAccess.savedExpense);
     assertEquals(0, context.notifications.addedCount);
     assertNull(context.presenter.success);
-    assertEquals("Choose the other participant.", context.presenter.failure);
+    assertEquals("Choose at least one friend.", context.presenter.failure);
   }
 
   private static class TestContext {
     private final User payer = new User(UUID.randomUUID(), "payer", "", "", "", new ArrayList<>());
     private final User other = new User(UUID.randomUUID(), "other", "", "", "", new ArrayList<>());
+    private final User secondOther =
+        new User(UUID.randomUUID(), "second", "", "", "", new ArrayList<>());
     private final InMemorySessionState session = new InMemorySessionState();
     private final FakeExpenseDataAccess dataAccess = new FakeExpenseDataAccess();
     private final FakeNotifications notifications = new FakeNotifications();
@@ -118,14 +135,19 @@ class AddIndExpenseNotificationTest {
     }
 
     private void execute(String description, double amount) {
+      execute(List.of(other.getUserId()), description, amount);
+    }
+
+    private void execute(List<UUID> otherParticipantIds, String description, double amount) {
       AddIndExpenseInteractor interactor =
           new AddIndExpenseInteractor(dataAccess, session, presenter, notifications);
-      interactor.execute(new AddIndExpenseInputData(other.getUserId(), description, amount));
+      interactor.execute(new AddIndExpenseInputData(otherParticipantIds, description, amount));
     }
 
     private class FakeExpenseDataAccess implements AddIndExpenseDataAccessInterface {
 
       private Expense savedExpense;
+      private List<Expense> savedExpenses = List.of();
       private boolean failOnSave;
 
       @Override
@@ -136,15 +158,19 @@ class AddIndExpenseNotificationTest {
         if (other.getUserId().equals(id)) {
           return other;
         }
+        if (secondOther.getUserId().equals(id)) {
+          return secondOther;
+        }
         return null;
       }
 
       @Override
-      public void saveExpense(Expense expense) {
+      public void saveExpenses(List<Expense> expenses) {
         if (failOnSave) {
           throw new IllegalStateException("Expense database unavailable.");
         }
-        savedExpense = expense;
+        savedExpenses = List.copyOf(expenses);
+        savedExpense = expenses.get(0);
       }
     }
   }
@@ -152,6 +178,7 @@ class AddIndExpenseNotificationTest {
   private static class FakeNotifications implements NotificationEventGateway {
     private int addedCount;
     private Expense publishedExpense;
+    private final List<Expense> publishedExpenses = new ArrayList<>();
     private boolean failOnAdd;
 
     @Override
@@ -168,6 +195,7 @@ class AddIndExpenseNotificationTest {
     public void expenseAdded(Expense expense) {
       addedCount++;
       publishedExpense = expense;
+      publishedExpenses.add(expense);
       if (failOnAdd) {
         throw new IllegalStateException("Notification unavailable.");
       }

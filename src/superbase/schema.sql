@@ -35,10 +35,17 @@ alter table friendships
 create table if not exists expenses (
     id uuid primary key default gen_random_uuid(),
     paid_by uuid not null references users(id) on delete cascade,
+    other_participant_id uuid not null references users(id) on delete cascade,
     description text not null,
     amount numeric(12, 2) not null check (amount > 0),
-    created_at timestamptz not null default now()
+    created_at timestamptz not null default now(),
+    status varchar(20) not null default 'pending'
 );
+
+alter table expenses
+    add column if not exists other_participant_id uuid references users(id) on delete cascade;
+alter table expenses
+    add column if not exists status varchar(20) not null default 'pending';
 
 create table if not exists notifications (
     id uuid primary key default gen_random_uuid(),

@@ -3,6 +3,7 @@ package app_buisness_rules.individual_expenses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entities.expenses.Expense;
 import entities.users.User;
@@ -11,6 +12,7 @@ import interface_adapters.individual_expenses.AddIndExpensePresenter;
 import interface_adapters.individual_expenses.AddIndExpenseViewModel;
 import interface_adapters.session.InMemorySessionState;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,12 @@ class AddIndExpenseInteractorTest {
           new User(UUID.randomUUID(), "payer", "hash", "Test", "Payer", new ArrayList<>());
   private final User other =
           new User(UUID.randomUUID(), "other", "hash", "Test", "Other", new ArrayList<>());
+  private final User secondOther =
+          new User(UUID.randomUUID(), "second", "hash", "Test", "Second", new ArrayList<>());
+  private final User thirdOther =
+          new User(UUID.randomUUID(), "third", "hash", "Test", "Third", new ArrayList<>());
   private Expense savedExpense;
+  private List<Expense> savedExpenses = List.of();
 
   private final AddIndExpenseViewModel viewModel = new AddIndExpenseViewModel();
   private AddIndExpenseController controller;
@@ -43,7 +50,7 @@ class AddIndExpenseInteractorTest {
   /** Tests valid expense request goe the view. */
   @Test
   void validRequestUpdatesViewModel() {
-    controller.execute(other.getUserId(), " Groceries ", 10.10);
+    controller.execute(List.of(other.getUserId()), " Groceries ", 10.10);
 
     assertEquals(2, savedExpense.getParticipants().size());
     assertEquals(payer, savedExpense.getParticipants().get(0));
@@ -52,16 +59,45 @@ class AddIndExpenseInteractorTest {
     assertEquals(payer, savedExpense.getCreatedBy());
     assertEquals("pending", savedExpense.getStatusAll());
     assertNotNull(savedExpense.getDateCreated());
-    assertEquals(savedExpense.getExpenseId(), viewModel.getState().expenseId());
+    assertEquals(List.of(savedExpense.getExpenseId()), viewModel.getState().expenseIds());
     assertEquals("Groceries", viewModel.getState().description());
     assertEquals(10.10, viewModel.getState().amount());
     assertNull(viewModel.getState().errorMessage());
   }
 
+  /** Divides cents between friends only and saves one pairwise expense per friend. */
+  @Test
+  void splitsAmountEvenlyAcrossSelectedFriends() {
+    controller.execute(
+        List.of(other.getUserId(), secondOther.getUserId(), thirdOther.getUserId()),
+        "Dinner",
+        10.00);
+
+    assertEquals(3, savedExpenses.size());
+    assertEquals(3.34, savedExpenses.get(0).getAmount());
+    assertEquals(3.33, savedExpenses.get(1).getAmount());
+    assertEquals(3.33, savedExpenses.get(2).getAmount());
+    assertEquals(
+        10.00,
+        savedExpenses.stream().mapToDouble(Expense::getAmount).sum(),
+        0.000001);
+    assertEquals(3, viewModel.getState().expenseIds().size());
+    assertEquals(2, savedExpenses.get(0).getParticipants().size());
+  }
+
+  /** Rejects a split that would produce zero-cent expenses. */
+  @Test
+  void rejectsAmountTooSmallForSelectedFriends() {
+    controller.execute(List.of(other.getUserId(), secondOther.getUserId()), "Tea", 0.01);
+
+    assertTrue(savedExpenses.isEmpty());
+    assertNotNull(viewModel.getState().errorMessage());
+  }
+
   /** Tests that the same user cannot occupy both places in an expense. */
   @Test
   void rejectsRepeatedParticipant() {
-    controller.execute(payer.getUserId(), "Tea", 3);
+    controller.execute(List.of(payer.getUserId()), "Tea", 3);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
   }
@@ -70,12 +106,12 @@ class AddIndExpenseInteractorTest {
   @Test
   void rejectsUnknownAccounts() {
     session.setCurrentUserId(UUID.randomUUID());
-    controller.execute(other.getUserId(), "Tea", 3);
+    controller.execute(List.of(other.getUserId()), "Tea", 3);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
 
     session.setCurrentUserId(payer.getUserId());
-    controller.execute(UUID.randomUUID(), "Tea", 3);
+    controller.execute(List.of(UUID.randomUUID()), "Tea", 3);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
   }
@@ -83,7 +119,7 @@ class AddIndExpenseInteractorTest {
   /** Rejects zero. */
   @Test
   void rejectsZero() {
-    controller.execute(other.getUserId(), "Tea", 0);
+    controller.execute(List.of(other.getUserId()), "Tea", 0);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
   }
@@ -91,7 +127,7 @@ class AddIndExpenseInteractorTest {
   /** Rejects a negative total. */
   @Test
   void rejectsNegative() {
-    controller.execute(other.getUserId(), "Tea", -1);
+    controller.execute(List.of(other.getUserId()), "Tea", -1);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
   }
@@ -99,7 +135,7 @@ class AddIndExpenseInteractorTest {
   /** Rejects a fraction of a cent. */
   @Test
   void rejectsFractionalCent() {
-    controller.execute(other.getUserId(), "Tea", 0.001);
+    controller.execute(List.of(other.getUserId()), "Tea", 0.001);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
   }
@@ -107,7 +143,7 @@ class AddIndExpenseInteractorTest {
   /** Rejects a price above the maximum. */
   @Test
   void rejectsAboveLimit() {
-    controller.execute(other.getUserId(), "Tea", 10_000_000_000.00);
+    controller.execute(List.of(other.getUserId()), "Tea", 10_000_000_000.00);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
   }
@@ -115,7 +151,7 @@ class AddIndExpenseInteractorTest {
   /** Tests that an expense needs a purchase description. */
   @Test
   void rejectsBlankDescription() {
-    controller.execute(other.getUserId(), " ", 3);
+    controller.execute(List.of(other.getUserId()), " ", 3);
     assertNull(savedExpense);
     assertNotNull(viewModel.getState().errorMessage());
   }
@@ -124,7 +160,7 @@ class AddIndExpenseInteractorTest {
   @Test
   void rejectsSignedOutUser() {
     session.clear();
-    controller.execute(other.getUserId(), "Tea", 3);
+    controller.execute(List.of(other.getUserId()), "Tea", 3);
     assertNull(savedExpense);
     assertEquals("Sign in to manage your expenses.", viewModel.getState().errorMessage());
   }
@@ -139,12 +175,19 @@ class AddIndExpenseInteractorTest {
       if (other.getUserId().equals(id)) {
         return other;
       }
+      if (secondOther.getUserId().equals(id)) {
+        return secondOther;
+      }
+      if (thirdOther.getUserId().equals(id)) {
+        return thirdOther;
+      }
       return null;
     }
 
     @Override
-    public void saveExpense(Expense expense) {
-      savedExpense = expense;
+    public void saveExpenses(List<Expense> expenses) {
+      savedExpenses = List.copyOf(expenses);
+      savedExpense = savedExpenses.get(0);
     }
   }
 }
