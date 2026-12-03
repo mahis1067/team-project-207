@@ -1,6 +1,9 @@
 package app_buisness_rules.individual_expenses;
 
 import app_business_rules.logout.SessionState;
+import entities.expenses.ExpenseFactory;
+import entities.users.CurrencyType;
+import entities.users.User;
 import java.util.UUID;
 
 /** Handles updating a one-to-one expense. */
@@ -54,8 +57,15 @@ public class UpdateIndExpenseInteractor implements UpdateIndExpenseInputBoundary
     String description = input.description().strip();
     boolean updated;
     try {
+      User payer = dataAccess.findUser(payerId);
+      if (payer == null) {
+        presenter.prepareFailView("Your account could not be found.");
+        return;
+      }
+      double amountUsd =
+          ExpenseFactory.convertAmount(amount, payer.getCurrencyType(), CurrencyType.USD);
       updated = dataAccess.updateExpense(
-              input.expenseId(), payerId, description, amount);
+              input.expenseId(), payerId, description, amountUsd);
     } catch (IllegalStateException exception) {
       presenter.prepareFailView("Unable to update the expense.");
       return;

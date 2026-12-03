@@ -18,7 +18,7 @@ public class SupabaseRefreshDataAccess
         implements RefreshDataAccessInterface {
 
     private static final String FIND_USER_BY_ID =
-            "SELECT id, username, password_hash, first_name, last_name "
+            "SELECT id, username, password_hash, first_name, last_name, currency "
                     + "FROM users WHERE id = ?";
 
     private final PostgresDataSource source;
@@ -51,7 +51,8 @@ public class SupabaseRefreshDataAccess
                         result.getString("password_hash"),
                         result.getString("first_name"),
                         result.getString("last_name"),
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        entities.users.CurrencyType.fromCode(result.getString("currency")));
             }
 
         } catch (SQLException exception) {

@@ -4,6 +4,7 @@ import interface_adapters.signup.SignUpController;
 import interface_adapters.signup.SignUpViewModel;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
+import entities.users.CurrencyType;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagLayout;
@@ -13,6 +14,7 @@ import java.beans.PropertyChangeListener;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -42,6 +44,9 @@ public class SignupView extends JPanel implements PropertyChangeListener {
     private final JTextField usernameField = Theme.textField();
     /** Password input. */
     private final JPasswordField passwordField = Theme.passwordField();
+    /** Preferred currency for entered and displayed expenses. */
+    private final JComboBox<CurrencyType> currencyBox =
+            new JComboBox<>(CurrencyType.values());
     /** Shows sign-up errors in red. */
     private final JLabel errorLabel =
             Theme.label(" ", Theme.SMALL, Theme.RED);
@@ -86,6 +91,10 @@ public class SignupView extends JPanel implements PropertyChangeListener {
         addRow(card, nameRow);
         addRow(card, new LabelledField("Username", usernameField));
         addRow(card, new LabelledField("Password", passwordField));
+        currencyBox.setFont(Theme.BODY);
+        currencyBox.setBackground(Theme.WHITE);
+        currencyBox.setSelectedItem(CurrencyType.USD);
+        addRow(card, new LabelledField("Currency", currencyBox));
         addRow(card, errorLabel);
         addRow(card, signupButton);
         addRow(card, backButton);
@@ -134,7 +143,8 @@ public class SignupView extends JPanel implements PropertyChangeListener {
             signUpController.execute(usernameField.getText(),
                     new String(passwordField.getPassword()),
                     firstNameField.getText(),
-                    lastNameField.getText());
+                    lastNameField.getText(),
+                    (CurrencyType) currencyBox.getSelectedItem());
         }
     }
 

@@ -1,7 +1,9 @@
 package superbase;
 
 import entities.expenses.Expense;
+import entities.users.CurrencyType;
 import entities.users.User;
+import entities.users.UserFactory;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -38,7 +40,7 @@ public class SupabaseExpenseDao {
    * @throws SQLException if the lookup fails
    */
   public User findUser(UUID userId) throws SQLException {
-    String sql = "select username, first_name, last_name from users where id = ?";
+    String sql = "select username, first_name, last_name, currency from users where id = ?";
     try (Connection connection = source.getConnection();
          PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setObject(1, userId);
@@ -46,8 +48,9 @@ public class SupabaseExpenseDao {
         if (!result.next()) {
           return null;
         }
-        return new User(userId, result.getString("username"), null,
-                result.getString("first_name"), result.getString("last_name"), new ArrayList<>());
+        return UserFactory.create(userId, result.getString("username"), null,
+                result.getString("first_name"), result.getString("last_name"), new ArrayList<>(),
+                CurrencyType.fromCode(result.getString("currency")));
       }
     }
   }

@@ -28,7 +28,8 @@ public class LoginPresenter implements LoginOutputBoundary {
     public void prepareSuccessView(LoginOutputData outputData) {
         viewModel.setSuccess(
                 outputData.getUserId(),
-                outputData.getUsername());
+                outputData.getUsername(),
+                outputData.getCurrencyType());
     }
 
     /**

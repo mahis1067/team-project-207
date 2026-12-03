@@ -1,5 +1,6 @@
 package entities.expenses;
 
+import entities.users.CurrencyType;
 import entities.users.User;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -71,12 +72,34 @@ public class Expense {
   }
 
   /**
-   * Returns the purchase amount.
+   * Returns the purchase amount in USD.
    *
-   * @return the total purchase amount
+   * @return the total purchase amount in USD
    */
   public double getAmount() {
     return amount;
+  }
+
+  /**
+   * Returns this USD-based amount in the selected display currency.
+   *
+   * @param currency the currency to display
+   * @return the converted amount rounded to cents
+   */
+  public double getAmountInCurrency(CurrencyType currency) {
+    return ExpenseFactory.convertAmount(amount, CurrencyType.USD, currency);
+  }
+
+  /**
+   * Returns this USD-based amount in the selected display currency using supplied rates.
+   *
+   * @param currency the currency to display
+   * @param ratesProvider current rates based on USD
+   * @return the converted amount rounded to cents
+   */
+  public double getAmountInCurrency(
+      CurrencyType currency, ExchangeRatesProvider ratesProvider) {
+    return ExpenseFactory.convertAmount(amount, CurrencyType.USD, currency, ratesProvider);
   }
 
   /**

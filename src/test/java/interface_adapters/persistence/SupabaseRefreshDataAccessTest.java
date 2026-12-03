@@ -165,6 +165,8 @@ class SupabaseRefreshDataAccessTest {
                                 return "Test";
                             case "last_name":
                                 return "User";
+                            case "currency":
+                                return "USD";
                             default:
                                 throw new IllegalArgumentException(
                                         (String) args[0]);

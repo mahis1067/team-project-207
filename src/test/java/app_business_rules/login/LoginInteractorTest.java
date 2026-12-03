@@ -6,6 +6,7 @@ import app_business_rules.refresh.RefreshFailureException;
 import app_business_rules.refresh.RefreshInputBoundary;
 import app_business_rules.refresh.RefreshInputData;
 import entities.users.User;
+import entities.users.CurrencyType;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -29,6 +30,8 @@ class LoginInteractorTest {
                 context.presenter.successData.getUserId());
         assertEquals("testuser",
                 context.presenter.successData.getUsername());
+        assertEquals(CurrencyType.INR,
+                context.presenter.successData.getCurrencyType());
         assertEquals(1, context.refresh.callCount);
         assertEquals(context.user.getUserId(),
                 context.session.getCurrentUserId());
@@ -126,7 +129,8 @@ class LoginInteractorTest {
                 "hashed_password123",
                 "Test",
                 "User",
-                new ArrayList<UUID>());
+                new ArrayList<UUID>(),
+                CurrencyType.INR);
 
         private final FakeLoginPresenter presenter =
                 new FakeLoginPresenter();

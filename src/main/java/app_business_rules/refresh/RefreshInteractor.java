@@ -57,7 +57,8 @@ public class RefreshInteractor implements RefreshInputBoundary {
                     user.getUserId(),
                     user.getUsername(),
                     user.getFirstName(),
-                    user.getLastName()));
+                    user.getLastName(),
+                    user.getCurrencyType()));
         }
 
         presenter.prepareSuccessView(new RefreshOutputData(snapshots));

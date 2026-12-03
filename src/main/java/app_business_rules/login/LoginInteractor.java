@@ -76,7 +76,8 @@ public class LoginInteractor implements LoginInputBoundary {
         sessionState.setCurrentUserId(user.getUserId());
 
         LoginOutputData outputData =
-                new LoginOutputData(user.getUserId(), user.getUsername());
+                new LoginOutputData(
+                        user.getUserId(), user.getUsername(), user.getCurrencyType());
         presenter.prepareSuccessView(outputData);
     }
 

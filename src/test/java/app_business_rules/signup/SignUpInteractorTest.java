@@ -4,6 +4,7 @@ package app_business_rules.signup;
 import org.junit.jupiter.api.Test;
 
 import entities.users.User;
+import entities.users.CurrencyType;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -50,6 +51,7 @@ class SignUpInteractorTest {
         assertEquals("hashed_password123", savedUser.getPasswordHash());
         assertEquals("Test", savedUser.getFirstName());
         assertEquals("User", savedUser.getLastName());
+        assertEquals(CurrencyType.USD, savedUser.getCurrencyType());
 
         assertNotNull(presenter.successData);
         assertNull(presenter.errorMessage);
@@ -63,6 +65,20 @@ class SignUpInteractorTest {
         assertEquals(1, refresh.lastInputData.getUserIds().size());
         assertEquals(savedUser.getUserId(),
                 refresh.lastInputData.getUserIds().get(0));
+    }
+
+    @Test
+    void testPersistsSelectedCurrency() {
+        FakeSignUpDataAccess dataAccess = new FakeSignUpDataAccess();
+        FakeSignUpPresenter presenter = new FakeSignUpPresenter();
+        SignUpInteractor interactor = new SignUpInteractor(
+                dataAccess, presenter, new FakePasswordHasher(), new FakeRefresh());
+
+        interactor.execute(new SignUpInputData(
+                "testuser", "password123", "Test", "User", CurrencyType.INR));
+
+        assertEquals(CurrencyType.INR,
+                dataAccess.users.get("testuser").getCurrencyType());
     }
 
     @Test

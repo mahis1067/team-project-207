@@ -6,6 +6,7 @@ import app_business_rules.refresh.RefreshInputBoundary;
 import app_business_rules.refresh.RefreshInputData;
 import app_business_rules.refresh.RefreshFailureException;
 import entities.users.User;
+import entities.users.UserFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -51,7 +52,8 @@ public class SignUpInteractor implements SignUpInputBoundary {
                 || isBlank(inputData.getUsername())
                 || isBlank(inputData.getPassword())
                 || isBlank(inputData.getFirstName())
-                || isBlank(inputData.getLastName())) {
+                || isBlank(inputData.getLastName())
+                || inputData.getCurrencyType() == null) {
             presenter.prepareFailView("All fields are required.");
             return;
         }
@@ -65,13 +67,14 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
         UUID userId = UUID.randomUUID();
 
-        User user = new User(
+        User user = UserFactory.create(
                 userId,
                 inputData.getUsername(),
                 passwordHash,
                 inputData.getFirstName(),
                 inputData.getLastName(),
-                new ArrayList<UUID>()
+                new ArrayList<UUID>(),
+                inputData.getCurrencyType()
         );
 
         UUID savedUserId = dataAccess.saveUser(user);

@@ -77,7 +77,7 @@ class ExpenseDataAccessTest {
     try (Connection fixture = source.getConnection();
          Statement setup = fixture.createStatement()) {
       setup.execute("create table users (id uuid primary key, username text, "
-              + "first_name text, last_name text)");
+              + "first_name text, last_name text, currency varchar(3) default 'USD')");
       setup.execute("create table expenses (id uuid primary key, description text not null, "
               + "amount numeric(12,2) not null, created_at timestamp with time zone not null, "
               + "paid_by uuid references users, "
@@ -121,7 +121,8 @@ class ExpenseDataAccessTest {
   }
 
   private void insertUser(Connection connection, UUID userId, String username) throws SQLException {
-    String sql = "insert into users values (?, ?, 'Test', 'User')";
+    String sql = "insert into users (id, username, first_name, last_name) "
+            + "values (?, ?, 'Test', 'User')";
     try (PreparedStatement insert = connection.prepareStatement(sql)) {
       insert.setObject(1, userId);
       insert.setString(2, username);
