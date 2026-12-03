@@ -1,9 +1,13 @@
 package superbase;
 
+import entities.users.User;
+import entities.users.UserFactory;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /** Reads and writes friendships in the Supabase database. */
@@ -113,5 +117,36 @@ public class SupabaseFriendshipDao {
         return rs.next() ? rs.getString("status") : null;
       }
     }
+  }
+
+  /**
+   * Finds every user who has an accepted friendship with the given user
+   * (whichever of the two sent the request).
+   *
+   * @param userId the user whose friends are loaded
+   * @return the friends, sorted by username
+   * @throws SQLException on database error
+   */
+  public List<User> findFriends(UUID userId) throws SQLException {
+    String sql =
+        "select id, username from users where id in "
+            + "(select sent_to from friendships where requested_by = ? and status = 'ADDED') "
+            + "or id in "
+            + "(select requested_by from friendships where sent_to = ? and status = 'ADDED') "
+            + "order by username";
+    List<User> friends = new ArrayList<>();
+    try (Connection c = source.getConnection();
+        PreparedStatement ps = c.prepareStatement(sql)) {
+      ps.setObject(1, userId);
+      ps.setObject(2, userId);
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+          UUID friendId = rs.getObject("id", UUID.class);
+          String username = rs.getString("username");
+          friends.add(UserFactory.create(friendId, username, null, null, null, new ArrayList<>()));
+        }
+      }
+    }
+    return friends;
   }
 }

@@ -1,6 +1,8 @@
 package app;
 
+import app_buisness_rules.individual_expenses.AddIndExpenseInteractor;
 import app_business_rules.PasswordHasher;
+import app_business_rules.load_friends.LoadFriendsInteractor;
 import app_business_rules.login.LoginInteractor;
 import app_business_rules.logout.LogoutInteractor;
 import app_business_rules.logout.SessionState;
@@ -16,6 +18,12 @@ import frameworks_and_drivers.view.NotificationLoadingCoordinator;
 import frameworks_and_drivers.view.NotificationsView;
 import frameworks_and_drivers.view.SignupView;
 import frameworks_and_drivers.view.ViewManager;
+import interface_adapters.individual_expenses.AddIndExpenseController;
+import interface_adapters.individual_expenses.AddIndExpensePresenter;
+import interface_adapters.individual_expenses.AddIndExpenseViewModel;
+import interface_adapters.load_friends.LoadFriendsController;
+import interface_adapters.load_friends.LoadFriendsPresenter;
+import interface_adapters.load_friends.LoadFriendsViewModel;
 import interface_adapters.login.LoginController;
 import interface_adapters.login.LoginPresenter;
 import interface_adapters.login.LoginViewModel;
@@ -23,6 +31,7 @@ import interface_adapters.logout.LogoutController;
 import interface_adapters.logout.LogoutPresenter;
 import interface_adapters.logout.LogoutViewModel;
 import interface_adapters.persistence.SupabaseAuthDataAccess;
+import interface_adapters.persistence.SupabaseLoadFriendsDataAccess;
 import interface_adapters.persistence.SupabaseLoadNotificationsDataAccess;
 import interface_adapters.persistence.SupabaseRefreshDataAccess;
 import interface_adapters.refresh.RefreshPresenter;
@@ -36,8 +45,11 @@ import interface_adapters.view_manager.ViewNames;
 import java.awt.CardLayout;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import superbase.ExpenseDataAccess;
 import superbase.PostgresDataSource;
+import superbase.SupabaseFriendshipDao;
 import superbase.SupabaseNotificationDao;
+import superbase.SupabaseNotificationEventGateway;
 import superbase.SupabaseUserDao;
 
 /**
@@ -72,6 +84,12 @@ public class AppBuilder {
   /** State shared by the dashboard and the logout presenter. */
   private final LogoutViewModel logoutViewModel = new LogoutViewModel();
 
+  /** State shared by the add expense screen and its presenter. */
+  private final AddIndExpenseViewModel addExpenseViewModel = new AddIndExpenseViewModel();
+
+  /** Friends shown on the add expense screen. */
+  private final LoadFriendsViewModel loadFriendsViewModel = new LoadFriendsViewModel();
+
   /** Remembers who is logged in, shared by login and logout. */
   private final SessionState sessionState = new InMemorySessionState();
 
@@ -83,6 +101,9 @@ public class AppBuilder {
 
   /** The dashboard, kept so its logout controller can be set. */
   private DashboardView dashboardView;
+
+  /** The add expense screen, kept so its controllers can be set. */
+  private ExpenseView expenseView;
 
   /** The notification inbox connected to its loading use case. */
   private NotificationsView notificationsView;
@@ -145,7 +166,8 @@ public class AppBuilder {
    * @return this builder
    */
   public AppBuilder addExpenseView() {
-    views.add(new ExpenseView(viewManagerModel), ViewNames.EXPENSE);
+    expenseView = new ExpenseView(viewManagerModel, addExpenseViewModel, loadFriendsViewModel);
+    views.add(expenseView, ViewNames.EXPENSE);
     return this;
   }
 
@@ -218,8 +240,34 @@ public class AppBuilder {
     return this;
   }
 
+  /**
+   * Connects the add expense screen to loading friends and adding expenses. Call this after adding
+   * the expense view.
+   *
+   * @return this builder
+   */
+  public AppBuilder addExpenseUseCases() {
+    PostgresDataSource source = new PostgresDataSource();
+
+    expenseView.setLoadFriendsController(
+        new LoadFriendsController(
+            new LoadFriendsInteractor(
+                new SupabaseLoadFriendsDataAccess(new SupabaseFriendshipDao(source)),
+                sessionState,
+                new LoadFriendsPresenter(loadFriendsViewModel))));
+
+    expenseView.setAddExpenseController(
+        new AddIndExpenseController(
+            new AddIndExpenseInteractor(
+                new ExpenseDataAccess(source),
+                sessionState,
+                new AddIndExpensePresenter(addExpenseViewModel),
+                new SupabaseNotificationEventGateway(source))));
+    return this;
+  }
+
   // TODO (teammates): add a method per use case, e.g.
-  //   addExpenseUseCase, updateExpenseUseCase, confirmExpenseUseCase,
+  //   updateExpenseUseCase, confirmExpenseUseCase,
   //   addFriendUseCase, viewDashboardUseCase, viewHistoryUseCase
 
   /**

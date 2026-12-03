@@ -1,13 +1,19 @@
 package frameworks_and_drivers.view;
 
+import interface_adapters.individual_expenses.AddIndExpenseController;
+import interface_adapters.individual_expenses.AddIndExpenseViewModel;
+import interface_adapters.load_friends.LoadFriendsController;
+import interface_adapters.load_friends.LoadFriendsViewModel;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -22,6 +28,10 @@ public class ExpenseView extends JPanel {
     };
     /** Used to switch screens. */
     private final ViewManagerModel viewManagerModel;
+    /** Holds the result of adding an expense. */
+    private final AddIndExpenseViewModel addExpenseViewModel;
+    /** Holds the user's friends once they are loaded. */
+    private final LoadFriendsViewModel loadFriendsViewModel;
     /** What the expense was for. */
     private final JTextField descriptionField = Theme.textField();
     /** Total amount paid. */
@@ -31,20 +41,32 @@ public class ExpenseView extends JPanel {
             styledBox(new String[] {"You"});
     /** The expense category. */
     private final JComboBox<String> categoryBox = styledBox(CATEGORIES);
-    /** One checkbox per person sharing the expense. */
-    private final JPanel splitPanel =
-            new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.PAD, 0));
+    /** The friend sharing the expense. */
+    private final JComboBox<String> splitWithBox =
+            styledBox(new String[] {"Choose a friend"});
     /** Shows feedback after a button is clicked. */
     private final JLabel statusLabel =
             Theme.label(" ", Theme.SMALL, Theme.MUTED);
+    /** The IDs of the friends shown. */
+    private List<UUID> friendIds = new ArrayList<>();
+    /** Sends new expenses to the add expense use case. */
+    private AddIndExpenseController addExpenseController;
+    /** Asks the load friends use case for the users friends. */
+    private LoadFriendsController loadFriendsController;
 
     /**
      * Builds the add expense screen.
      *
      * @param viewManagerModel the model used to switch screens
+     * @param addExpenseViewModel the result of adding an expense
+     * @param loadFriendsViewModel the friends of the logged-in user
      */
-    public ExpenseView(ViewManagerModel viewManagerModel) {
+    public ExpenseView(ViewManagerModel viewManagerModel,
+                       AddIndExpenseViewModel addExpenseViewModel,
+                       LoadFriendsViewModel loadFriendsViewModel) {
         this.viewManagerModel = viewManagerModel;
+        this.addExpenseViewModel = addExpenseViewModel;
+        this.loadFriendsViewModel = loadFriendsViewModel;
         setLayout(new BorderLayout());
         setBackground(Theme.BACKGROUND);
         add(new NavigationBar(viewManagerModel, ViewNames.EXPENSE),
@@ -58,17 +80,63 @@ public class ExpenseView extends JPanel {
                 BorderLayout.NORTH);
         content.add(buildForm(), BorderLayout.CENTER);
         add(content, BorderLayout.CENTER);
+
+        // Load user friends
+        viewManagerModel.addPropertyChangeListener(e -> {
+            if (ViewNames.EXPENSE.equals(viewManagerModel.getActiveView())
+                    && loadFriendsController != null) {
+                statusLabel.setText(" ");
+                loadFriendsController.execute();
+            }
+        });
+        loadFriendsViewModel.addPropertyChangeListener(e -> showFriends());
+        addExpenseViewModel.addPropertyChangeListener(e -> showResult());
     }
 
     /**
-     * Adds a person to the "Paid by" list and the "Split with" boxes.
+     * Sets the controller used to add expenses.
+     *
+     * @param addExpenseController the add expense controller
+     */
+    public void setAddExpenseController(
+            AddIndExpenseController addExpenseController) {
+        this.addExpenseController = addExpenseController;
+    }
+
+    /**
+     * Sets the controller used to load the user's friends.
+     *
+     * @param loadFriendsController the load friends controller
+     */
+    public void setLoadFriendsController(
+            LoadFriendsController loadFriendsController) {
+        this.loadFriendsController = loadFriendsController;
+    }
+
+    /**
+     * Adds a person to the "Split with" dropdown.
      *
      * @param name the person's name
      */
     public void addPerson(String name) {
-        paidByBox.addItem(name);
-        splitPanel.add(splitOption(name, false));
-        splitPanel.revalidate();
+        splitWithBox.addItem(name);
+    }
+
+    private void showFriends() {
+        while (splitWithBox.getItemCount() > 1) {
+            splitWithBox.removeItemAt(1);
+        }
+
+        friendIds = loadFriendsViewModel.getFriendIds();
+        for (String name : loadFriendsViewModel.getFriendNames()) {
+            addPerson(name);
+        }
+
+        if (loadFriendsViewModel.getErrorMessage() != null) {
+            statusLabel.setText(loadFriendsViewModel.getErrorMessage());
+        } else if (friendIds.isEmpty()) {
+            statusLabel.setText("Add a friend before splitting an expense.");
+        }
     }
 
     private JPanel buildForm() {
@@ -79,16 +147,10 @@ public class ExpenseView extends JPanel {
         fields.add(new LabelledField("Paid by", paidByBox));
         fields.add(new LabelledField("Category", categoryBox));
 
-        splitPanel.setOpaque(false);
-        splitPanel.add(splitOption("You", true));
-        // TODO (add_expense use case): call addPerson(name)
-        //  for each of the user's friends.
-
-        JPanel split = new JPanel(new BorderLayout(0, Theme.GAP));
+        JPanel split = new JPanel(new BorderLayout());
         split.setOpaque(false);
-        split.add(Theme.label("Split equally with",
-                Theme.SMALL, Theme.MUTED), BorderLayout.NORTH);
-        split.add(splitPanel, BorderLayout.CENTER);
+        split.add(new LabelledField("Split equally with", splitWithBox),
+                BorderLayout.CENTER);
 
         JButton cancelButton = Theme.secondaryButton("Cancel");
         JButton addButton = Theme.primaryButton("Add expense");
@@ -116,17 +178,39 @@ public class ExpenseView extends JPanel {
     }
 
     private void addExpense() {
-        // TODO (add_expense use case): call
-        //  addExpenseController.execute(description, amount, payer,
-        //  participants, category)
-        statusLabel.setText("Adding expenses is coming soon.");
+        if (addExpenseController == null) {
+            statusLabel.setText("Adding expenses is not available.");
+            return;
+        }
+        double amount;
+        try {
+            amount = Double.parseDouble(amountField.getText().trim());
+        } catch (NumberFormatException exception) {
+            statusLabel.setText("Enter the amount as a number, e.g., 12.50.");
+            return;
+        }
+
+        // The first item is "Choose a friend", so friend number i is i + 1.
+        UUID friendId = null;
+        int friendIndex = splitWithBox.getSelectedIndex();
+        if (friendIndex > 0) {
+            friendId = friendIds.get(friendIndex - 1);
+        }
+
+        addExpenseController.execute(friendId,
+                descriptionField.getText(), amount);
     }
 
-    private static JCheckBox splitOption(String name, boolean selected) {
-        JCheckBox box = new JCheckBox(name, selected);
-        box.setFont(Theme.BODY);
-        box.setOpaque(false);
-        return box;
+    private void showResult() {
+        AddIndExpenseViewModel.State state = addExpenseViewModel.getState();
+        if (state.errorMessage() != null) {
+            statusLabel.setText(state.errorMessage());
+            return;
+        }
+        statusLabel.setText("Expense added.");
+        descriptionField.setText("");
+        amountField.setText("");
+        splitWithBox.setSelectedIndex(0);
     }
 
     private static JComboBox<String> styledBox(String[] options) {
