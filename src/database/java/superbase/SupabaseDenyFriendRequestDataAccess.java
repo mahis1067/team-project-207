@@ -12,6 +12,7 @@ import java.util.UUID;
 /** Supabase data-access implementation for denying friend requests. */
 public class SupabaseDenyFriendRequestDataAccess implements DenyFriendRequestDataAccessInterface {
   private final SupabaseFriendshipDao friendshipDao;
+  private final SupabaseNotificationDao notificationDao;
 
   /**
    * Creates the data-access implementation.
@@ -20,6 +21,7 @@ public class SupabaseDenyFriendRequestDataAccess implements DenyFriendRequestDat
    */
   public SupabaseDenyFriendRequestDataAccess(PostgresDataSource source) {
     friendshipDao = new SupabaseFriendshipDao(source);
+    notificationDao = new SupabaseNotificationDao(source);
   }
 
   @Override
@@ -44,6 +46,15 @@ public class SupabaseDenyFriendRequestDataAccess implements DenyFriendRequestDat
       return friendshipDao.deny(userId, requesterId);
     } catch (SQLException exception) {
       throw new FriendRequestDatabaseException("Unable to deny friend request.", exception);
+    }
+  }
+
+  @Override
+  public boolean markRequestNotificationRead(UUID notificationId, UUID receiverId) {
+    try {
+      return notificationDao.markRead(notificationId, receiverId);
+    } catch (SQLException exception) {
+      throw new FriendRequestDatabaseException("Unable to mark friend request read.", exception);
     }
   }
 

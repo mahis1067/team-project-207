@@ -1,6 +1,9 @@
 package app;
 
 import app_buisness_rules.individual_expenses.AddIndExpenseInteractor;
+import app_buisness_rules.friend_requests.AcceptFriendRequestInteractor;
+import app_buisness_rules.friend_requests.DenyFriendRequestInteractor;
+import app_buisness_rules.friend_requests.SendFriendRequestInteractor;
 import app_business_rules.PasswordHasher;
 import app_business_rules.load_friends.LoadFriendsInteractor;
 import app_business_rules.login.LoginInteractor;
@@ -21,6 +24,15 @@ import frameworks_and_drivers.view.ViewManager;
 import interface_adapters.individual_expenses.AddIndExpenseController;
 import interface_adapters.individual_expenses.AddIndExpensePresenter;
 import interface_adapters.individual_expenses.AddIndExpenseViewModel;
+import interface_adapters.friend_requests.AcceptFriendRequestController;
+import interface_adapters.friend_requests.AcceptFriendRequestPresenter;
+import interface_adapters.friend_requests.AcceptFriendRequestViewModel;
+import interface_adapters.friend_requests.DenyFriendRequestController;
+import interface_adapters.friend_requests.DenyFriendRequestPresenter;
+import interface_adapters.friend_requests.DenyFriendRequestViewModel;
+import interface_adapters.friend_requests.SendFriendRequestController;
+import interface_adapters.friend_requests.SendFriendRequestPresenter;
+import interface_adapters.friend_requests.SendFriendRequestViewModel;
 import interface_adapters.load_friends.LoadFriendsController;
 import interface_adapters.load_friends.LoadFriendsPresenter;
 import interface_adapters.load_friends.LoadFriendsViewModel;
@@ -47,9 +59,12 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import superbase.ExpenseDataAccess;
 import superbase.PostgresDataSource;
+import superbase.SupabaseAcceptFriendRequestDataAccess;
+import superbase.SupabaseDenyFriendRequestDataAccess;
 import superbase.SupabaseFriendshipDao;
 import superbase.SupabaseNotificationDao;
 import superbase.SupabaseNotificationEventGateway;
+import superbase.SupabaseSendFriendRequestDataAccess;
 import superbase.SupabaseUserDao;
 
 /**
@@ -90,6 +105,13 @@ public class AppBuilder {
   /** Friends shown on the add expense screen. */
   private final LoadFriendsViewModel loadFriendsViewModel = new LoadFriendsViewModel();
 
+  private final SendFriendRequestViewModel sendFriendRequestViewModel =
+      new SendFriendRequestViewModel();
+  private final AcceptFriendRequestViewModel acceptFriendRequestViewModel =
+      new AcceptFriendRequestViewModel();
+  private final DenyFriendRequestViewModel denyFriendRequestViewModel =
+      new DenyFriendRequestViewModel();
+
   /** Remembers who is logged in, shared by login and logout. */
   private final SessionState sessionState = new InMemorySessionState();
 
@@ -104,6 +126,8 @@ public class AppBuilder {
 
   /** The add expense screen, kept so its controllers can be set. */
   private ExpenseView expenseView;
+
+  private FriendsView friendsView;
 
   /** The notification inbox connected to its loading use case. */
   private NotificationsView notificationsView;
@@ -156,7 +180,8 @@ public class AppBuilder {
    * @return this builder
    */
   public AppBuilder addFriendsView() {
-    views.add(new FriendsView(viewManagerModel), ViewNames.FRIENDS);
+    friendsView = new FriendsView(viewManagerModel, loadFriendsViewModel);
+    views.add(friendsView, ViewNames.FRIENDS);
     return this;
   }
 
@@ -237,7 +262,43 @@ public class AppBuilder {
               new SupabaseLoadNotificationsDataAccess(dao),
               loginViewModel::getCurrencyType);
     }
+    notificationsView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
+    notificationsView.setRefreshAction(notificationLoadingCoordinator::reload);
 
+    return this;
+  }
+
+  /**
+   * Connects sending and answering friend requests to their use cases.
+   *
+   * @return this builder
+   */
+  public AppBuilder addFriendRequestUseCases() {
+    PostgresDataSource source = new PostgresDataSource();
+    SupabaseNotificationEventGateway notificationGateway =
+        new SupabaseNotificationEventGateway(source);
+
+    friendsView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
+    friendsView.setSendFriendRequest(
+        new SendFriendRequestController(
+            new SendFriendRequestInteractor(
+                new SupabaseSendFriendRequestDataAccess(source),
+                new SendFriendRequestPresenter(sendFriendRequestViewModel),
+                notificationGateway)),
+        sendFriendRequestViewModel);
+
+    notificationsView.setFriendRequestActions(
+        new AcceptFriendRequestController(
+            new AcceptFriendRequestInteractor(
+                new SupabaseAcceptFriendRequestDataAccess(source),
+                new AcceptFriendRequestPresenter(acceptFriendRequestViewModel))),
+        acceptFriendRequestViewModel,
+        new DenyFriendRequestController(
+            new DenyFriendRequestInteractor(
+                new SupabaseDenyFriendRequestDataAccess(source),
+                new DenyFriendRequestPresenter(denyFriendRequestViewModel),
+                notificationGateway)),
+        denyFriendRequestViewModel);
     return this;
   }
 
@@ -250,12 +311,14 @@ public class AppBuilder {
   public AppBuilder addExpenseUseCases() {
     PostgresDataSource source = new PostgresDataSource();
 
-    expenseView.setLoadFriendsController(
+    LoadFriendsController loadFriendsController =
         new LoadFriendsController(
             new LoadFriendsInteractor(
                 new SupabaseLoadFriendsDataAccess(new SupabaseFriendshipDao(source)),
                 sessionState,
-                new LoadFriendsPresenter(loadFriendsViewModel))));
+                new LoadFriendsPresenter(loadFriendsViewModel)));
+    expenseView.setLoadFriendsController(loadFriendsController);
+    friendsView.setLoadFriendsController(loadFriendsController);
 
     expenseView.setAddExpenseController(
         new AddIndExpenseController(

@@ -1,6 +1,10 @@
 package frameworks_and_drivers.view;
 
 import interface_adapters.load_notifications.NotificationItem;
+import interface_adapters.friend_requests.AcceptFriendRequestController;
+import interface_adapters.friend_requests.AcceptFriendRequestViewModel;
+import interface_adapters.friend_requests.DenyFriendRequestController;
+import interface_adapters.friend_requests.DenyFriendRequestViewModel;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
 import entities.users.CurrencyType;
@@ -10,6 +14,8 @@ import java.awt.FlowLayout;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -51,6 +57,12 @@ public class NotificationsView extends JPanel {
 
   /** Loading or error message for the notification inbox. */
   private final JLabel statusLabel = Theme.label("", Theme.BODY, Theme.MUTED);
+  private Supplier<UUID> currentUserIdSupplier = () -> null;
+  private AcceptFriendRequestController acceptController;
+  private AcceptFriendRequestViewModel acceptViewModel;
+  private DenyFriendRequestController denyController;
+  private DenyFriendRequestViewModel denyViewModel;
+  private Runnable refreshAction = () -> {};
 
   /**
    * Builds the notifications screen.
@@ -94,6 +106,25 @@ public class NotificationsView extends JPanel {
     content.add(Theme.label("Notifications", Theme.TITLE, Theme.TEXT), BorderLayout.NORTH);
     content.add(scroll, BorderLayout.CENTER);
     add(content, BorderLayout.CENTER);
+  }
+
+  public void setCurrentUserIdSupplier(Supplier<UUID> supplier) {
+    currentUserIdSupplier = supplier;
+  }
+
+  public void setFriendRequestActions(
+      AcceptFriendRequestController acceptController,
+      AcceptFriendRequestViewModel acceptViewModel,
+      DenyFriendRequestController denyController,
+      DenyFriendRequestViewModel denyViewModel) {
+    this.acceptController = acceptController;
+    this.acceptViewModel = acceptViewModel;
+    this.denyController = denyController;
+    this.denyViewModel = denyViewModel;
+  }
+
+  public void setRefreshAction(Runnable action) {
+    refreshAction = action == null ? () -> {} : action;
   }
 
   /**
@@ -224,8 +255,7 @@ public class NotificationsView extends JPanel {
 
     for (NotificationItem item : notifications) {
       switch (item.type()) {
-        case NEW_FRIEND_REQUEST -> addNotificationMessage(
-            item.message(), "View friends", ViewNames.FRIENDS);
+        case NEW_FRIEND_REQUEST -> addFriendRequest(item);
         case NEW_EXPENSE_ADDED -> addNotificationMessage(
             item.message(), "View expenses", ViewNames.EXPENSE);
         case FRIEND_REQUEST_DENIED,
@@ -264,6 +294,65 @@ public class NotificationsView extends JPanel {
     }
 
     emptyLabel.setVisible(false);
+  }
+
+  private void addFriendRequest(NotificationItem item) {
+    JPanel card = Theme.card();
+    card.setLayout(new BorderLayout(Theme.PAD, 0));
+    JLabel message = Theme.label("", Theme.BODY, Theme.TEXT);
+    message.putClientProperty("html.disable", Boolean.TRUE);
+    message.setText(item.message());
+    card.add(message, BorderLayout.CENTER);
+
+    JButton acceptButton = Theme.primaryButton("Accept");
+    JButton denyButton = Theme.secondaryButton("Deny");
+    acceptButton.addActionListener(event -> answerFriendRequest(item, true));
+    denyButton.addActionListener(event -> answerFriendRequest(item, false));
+    JPanel buttons = new JPanel(new GridLayout(1, 2, Theme.GAP, 0));
+    buttons.setOpaque(false);
+    buttons.add(acceptButton);
+    buttons.add(denyButton);
+    card.add(buttons, BorderLayout.EAST);
+    addCard(actionCards, card);
+    pendingCount++;
+    emptyLabel.setVisible(false);
+  }
+
+  private void answerFriendRequest(NotificationItem item, boolean accept) {
+    UUID receiverId = currentUserIdSupplier.get();
+    if (receiverId == null || item.senderId() == null) {
+      showActionError("Unable to identify the friend request users.");
+      return;
+    }
+
+    if (accept) {
+      if (acceptController == null || acceptViewModel == null) {
+        showActionError("Accepting friend requests is not available.");
+        return;
+      }
+      acceptController.execute(item.id(), item.senderId(), receiverId);
+      if (acceptViewModel.getErrorMessage() != null) {
+        showActionError(acceptViewModel.getErrorMessage());
+        return;
+      }
+    } else {
+      if (denyController == null || denyViewModel == null) {
+        showActionError("Denying friend requests is not available.");
+        return;
+      }
+      denyController.execute(item.id(), receiverId, item.senderId());
+      if (denyViewModel.getErrorMessage() != null) {
+        showActionError(denyViewModel.getErrorMessage());
+        return;
+      }
+    }
+    refreshAction.run();
+  }
+
+  private void showActionError(String message) {
+    statusLabel.putClientProperty("html.disable", Boolean.TRUE);
+    statusLabel.setText(message);
+    statusLabel.setVisible(true);
   }
 
   private void addActionCard(

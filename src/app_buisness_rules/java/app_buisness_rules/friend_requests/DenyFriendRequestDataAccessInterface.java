@@ -21,4 +21,13 @@ public interface DenyFriendRequestDataAccessInterface {
    * @param requesterId the requesting user id
    */
   boolean deleteFriendship(UUID userId, UUID requesterId);
+
+  /**
+   * Marks the incoming request notification as read.
+   *
+   * @param notificationId the request notification
+   * @param receiverId the user who received the request
+   * @return true if the unread notification was updated
+   */
+  boolean markRequestNotificationRead(UUID notificationId, UUID receiverId);
 }

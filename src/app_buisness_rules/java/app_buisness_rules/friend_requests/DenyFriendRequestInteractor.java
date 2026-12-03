@@ -38,6 +38,10 @@ public class DenyFriendRequestInteractor implements DenyFriendRequestInputBounda
 
   @Override
   public void execute(DenyFriendRequestInputData input) {
+    if (input.notificationId() == null) {
+      presenter.prepareFailView("Friend request notification id is required.");
+      return;
+    }
     if (input.userId() == null) {
       presenter.prepareFailView("User id is required.");
       return;
@@ -59,6 +63,11 @@ public class DenyFriendRequestInteractor implements DenyFriendRequestInputBounda
 
       if (!dataAccess.deleteFriendship(input.userId(), input.requesterId())) {
         presenter.prepareFailView("Friend request was already handled.");
+        return;
+      }
+
+      if (!dataAccess.markRequestNotificationRead(input.notificationId(), input.userId())) {
+        presenter.prepareFailView("Friend request was denied, but its notification was not marked read.");
         return;
       }
 

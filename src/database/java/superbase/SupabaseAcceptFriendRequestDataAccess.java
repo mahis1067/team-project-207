@@ -19,9 +19,9 @@ public class SupabaseAcceptFriendRequestDataAccess
   }
 
   @Override
-  public void updateFriendship(UUID friendshipId) {
+  public UUID acceptRequest(UUID notificationId, UUID requesterId, UUID receiverId) {
     try {
-      friendshipDao.accept(friendshipId);
+      return friendshipDao.accept(notificationId, requesterId, receiverId);
     } catch (SQLException exception) {
       throw new FriendRequestDatabaseException(
           "Unable to accept friend request.", exception);

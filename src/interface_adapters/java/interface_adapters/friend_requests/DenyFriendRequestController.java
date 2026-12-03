@@ -20,10 +20,11 @@ public class DenyFriendRequestController {
   /**
    * Executes the deny-friend-request use case.
    *
+   * @param notificationId the request notification
    * @param userId the receiving user id
    * @param requesterId the requesting user id
    */
-  public void execute(UUID userId, UUID requesterId) {
-    interactor.execute(new DenyFriendRequestInputData(userId, requesterId));
+  public void execute(UUID notificationId, UUID userId, UUID requesterId) {
+    interactor.execute(new DenyFriendRequestInputData(notificationId, userId, requesterId));
   }
 }

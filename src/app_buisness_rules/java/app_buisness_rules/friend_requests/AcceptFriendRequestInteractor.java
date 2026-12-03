@@ -1,5 +1,7 @@
 package app_buisness_rules.friend_requests;
 
+import java.util.UUID;
+
 /** Interactor for accepting a friend request. */
 public class AcceptFriendRequestInteractor implements AcceptFriendRequestInputBoundary {
   private final AcceptFriendRequestDataAccessInterface dataAccess;
@@ -20,16 +22,31 @@ public class AcceptFriendRequestInteractor implements AcceptFriendRequestInputBo
 
   @Override
   public void execute(AcceptFriendRequestInputData input) {
-    if (input.friendshipId() == null) {
-      presenter.prepareFailView("Friendship id is required.");
+    if (input.notificationId() == null
+        || input.requesterId() == null
+        || input.receiverId() == null) {
+      presenter.prepareFailView("Notification id and both user ids are required.");
+      return;
+    }
+    if (input.requesterId().equals(input.receiverId())) {
+      presenter.prepareFailView("Cannot accept a friend request from yourself.");
       return;
     }
     try {
-      dataAccess.updateFriendship(input.friendshipId());
+      UUID friendshipId =
+          dataAccess.acceptRequest(
+              input.notificationId(), input.requesterId(), input.receiverId());
+      if (friendshipId == null) {
+        presenter.prepareFailView("Friend request was already handled.");
+        return;
+      }
       presenter.prepareSuccessView(
-          new AcceptFriendRequestOutputData(input.friendshipId(), "ADDED"));
+          new AcceptFriendRequestOutputData(friendshipId, "ADDED"));
     } catch (RuntimeException exception) {
-      presenter.prepareFailView(exception.getMessage());
+      presenter.prepareFailView(
+          exception.getMessage() == null
+              ? "Unable to accept friend request."
+              : exception.getMessage());
     }
   }
 }

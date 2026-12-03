@@ -62,6 +62,79 @@ public class SupabaseFriendshipDao {
   }
 
   /**
+   * Accepts the pending request represented by a notification.
+   *
+   * @param notificationId the request notification
+   * @param requesterId the user who sent the request
+   * @param receiverId the user accepting the request
+   * @return the accepted friendship ID, or null if either row was already handled
+   * @throws SQLException on database error
+   */
+  public UUID accept(UUID notificationId, UUID requesterId, UUID receiverId) throws SQLException {
+    String updateFriendship =
+        "update friendships set status = 'ADDED', added_at = now() "
+            + "where requested_by = ? and sent_to = ? and status = 'PENDING'";
+    String findFriendship =
+        "select id from friendships "
+            + "where requested_by = ? and sent_to = ? and status = 'ADDED'";
+    String markNotification =
+        "update notifications set is_read = true "
+            + "where id = ? and sender_id = ? and receiver_id = ? "
+            + "and type = 'NEW_FRIEND_REQUEST' and is_read = false";
+
+    try (Connection connection = source.getConnection()) {
+      connection.setAutoCommit(false);
+      try {
+        try (PreparedStatement statement = connection.prepareStatement(updateFriendship)) {
+          statement.setObject(1, requesterId);
+          statement.setObject(2, receiverId);
+          if (statement.executeUpdate() != 1) {
+            connection.rollback();
+            return null;
+          }
+        }
+
+        UUID friendshipId;
+        try (PreparedStatement statement = connection.prepareStatement(findFriendship)) {
+          statement.setObject(1, requesterId);
+          statement.setObject(2, receiverId);
+          try (ResultSet result = statement.executeQuery()) {
+            if (!result.next()) {
+              connection.rollback();
+              return null;
+            }
+            friendshipId = result.getObject("id", UUID.class);
+          }
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(markNotification)) {
+          statement.setObject(1, notificationId);
+          statement.setObject(2, requesterId);
+          statement.setObject(3, receiverId);
+          if (statement.executeUpdate() != 1) {
+            connection.rollback();
+            return null;
+          }
+        }
+
+        connection.commit();
+        return friendshipId;
+      } catch (SQLException exception) {
+        rollback(connection, exception);
+        throw exception;
+      }
+    }
+  }
+
+  private static void rollback(Connection connection, SQLException original) {
+    try {
+      connection.rollback();
+    } catch (SQLException rollbackFailure) {
+      original.addSuppressed(rollbackFailure);
+    }
+  }
+
+  /**
    * Deletes a pending friendship request for the two users.
    *
    * @param userId receiving user id
