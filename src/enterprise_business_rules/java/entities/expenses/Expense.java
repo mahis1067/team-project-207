@@ -81,16 +81,6 @@ public class Expense {
   }
 
   /**
-   * Returns this USD-based amount in the selected display currency.
-   *
-   * @param currency the currency to display
-   * @return the converted amount rounded to cents
-   */
-  public double getAmountInCurrency(CurrencyType currency) {
-    return ExpenseFactory.convertAmount(amount, CurrencyType.USD, currency);
-  }
-
-  /**
    * Returns this USD-based amount in the selected display currency using supplied rates.
    *
    * @param currency the currency to display
