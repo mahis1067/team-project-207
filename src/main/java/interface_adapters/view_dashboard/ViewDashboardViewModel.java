@@ -1,5 +1,6 @@
 package interface_adapters.view_dashboard;
 
+import app_buisness_rules.view_dashboard.RecentExpense;
 import entities.users.CurrencyType;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -30,6 +31,8 @@ public class ViewDashboardViewModel {
     private List<String> recentExpenses = List.of();
     /** One line per confirmed expense the user owes. */
     private List<String> expensesToPay = List.of();
+    /** Expenses created by the user that are still active. */
+    private List<RecentExpense> expensesCreated = List.of();
     /** The last error, or null if loading worked. */
     private String error;
     private CurrencyType currencyType = CurrencyType.USD;
@@ -52,12 +55,21 @@ public class ViewDashboardViewModel {
     public void setDashboard(String youOwe, String owedToYou,
                              String netBalance, List<String> balances,
                              List<String> recentExpenses, List<String> expensesToPay) {
+        setDashboard(youOwe, owedToYou, netBalance, balances, recentExpenses,
+                expensesToPay, List.of());
+    }
+
+    public void setDashboard(String youOwe, String owedToYou,
+                             String netBalance, List<String> balances,
+                             List<String> recentExpenses, List<String> expensesToPay,
+                             List<RecentExpense> expensesCreated) {
         this.youOwe = youOwe;
         this.owedToYou = owedToYou;
         this.netBalance = netBalance;
         this.balances = List.copyOf(balances);
         this.recentExpenses = List.copyOf(recentExpenses);
         this.expensesToPay = List.copyOf(expensesToPay);
+        this.expensesCreated = List.copyOf(expensesCreated);
         this.error = null;
         support.firePropertyChange(STATE, null, this);
     }
@@ -118,6 +130,8 @@ public class ViewDashboardViewModel {
     }
 
     public List<String> getExpensesToPay() { return expensesToPay; }
+
+    public List<RecentExpense> getExpensesCreated() { return expensesCreated; }
 
     public CurrencyType getCurrencyType() { return currencyType; }
 

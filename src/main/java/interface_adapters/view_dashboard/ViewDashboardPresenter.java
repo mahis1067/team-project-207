@@ -61,7 +61,8 @@ public final class ViewDashboardPresenter
                 recent,
                 output.expensesToPay().stream().map(expense -> expense.description()
                         + " \u00B7 paid by " + expense.paidBy() + " \u00B7 "
-                        + recentMoney(expense)).toList());
+                        + recentMoney(expense)).toList(),
+                output.expensesCreated());
     }
 
     @Override
@@ -69,29 +70,29 @@ public final class ViewDashboardPresenter
         viewModel.setError(error);
     }
 
-    private static String money(double amount) {
-        return CurrencyType.USD.formatAmount(amount);
-    }
-
     private String accountMoney(double amount) {
-        CurrencyType currency = viewModel.getCurrencyType();
-        return currency.formatAmount(
-                ExpenseFactory.convertAmount(amount, CurrencyType.USD, currency));
+        return formatMoney(amount, viewModel.getCurrencyType());
     }
 
-    private static String recentMoney(RecentExpense expense) {
+    private String recentMoney(RecentExpense expense) {
         CurrencyType payerCurrency = expense.payerCurrency();
-        if (payerCurrency == CurrencyType.USD && expense.otherCurrency() == CurrencyType.USD) {
-            return money(expense.amount());
-        }
-        String amount = payerCurrency.formatAmount(
-                ExpenseFactory.convertAmount(expense.amount(), CurrencyType.USD, payerCurrency));
+        String amount = formatMoney(expense.amount(), payerCurrency);
         if (payerCurrency != expense.otherCurrency()) {
-            amount += " / " + expense.otherCurrency().formatAmount(
-                    ExpenseFactory.convertAmount(
-                            expense.amount(), CurrencyType.USD, expense.otherCurrency()));
+            amount += " / " + formatMoney(expense.amount(), expense.otherCurrency());
         }
         return amount;
+    }
+
+    private static String formatMoney(double amount, CurrencyType currency) {
+        try {
+            return currency.formatAmount(
+                    ExpenseFactory.convertAmount(amount, CurrencyType.USD, currency));
+        } catch (IllegalStateException exception) {
+            String reason = exception.getMessage() == null
+                    ? "unknown exchange-rate error" : exception.getMessage();
+            return CurrencyType.USD.formatAmount(amount)
+                    + " (conversion unavailable: " + reason + ")";
+        }
     }
 
     private String signedMoney(double amount) {

@@ -138,11 +138,30 @@ public class SupabaseExpenseDao {
   public boolean delete(UUID expenseId, UUID requesterId) throws SQLException {
     String sql = "delete from expenses where id = ? and paid_by = ? "
             + "and other_participant_id is not null";
-    try (Connection connection = source.getConnection();
-         PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setObject(1, expenseId);
-      statement.setObject(2, requesterId);
-      return statement.executeUpdate() == 1;
+    try (Connection connection = source.getConnection()) {
+      connection.setAutoCommit(false);
+      try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        statement.setObject(1, expenseId);
+        statement.setObject(2, requesterId);
+        if (statement.executeUpdate() != 1) {
+          connection.rollback();
+          return false;
+        }
+        try (PreparedStatement notifications = connection.prepareStatement(
+                "delete from notifications where cast(payload as text) like ?")) {
+          notifications.setString(1, "%" + expenseId + "%");
+          notifications.executeUpdate();
+        }
+        connection.commit();
+        return true;
+      } catch (SQLException exception) {
+        try {
+          connection.rollback();
+        } catch (SQLException rollbackFailure) {
+          exception.addSuppressed(rollbackFailure);
+        }
+        throw exception;
+      }
     }
   }
 

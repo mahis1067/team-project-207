@@ -56,6 +56,19 @@ class ViewDashboardInteractorTest {
         assertEquals(10, presenter.output.balances().get(0).amount(), DELTA);
     }
 
+    /** Expenses paid by the user expose IDs needed for editing. */
+    @Test
+    void createdExpensesIncludeExpenseAndParticipantIds() {
+        Expense created = expense("Pizza", 20, me, jax, "pending", 1);
+        FakePresenter presenter = run(List.of(created));
+
+        RecentExpense item = presenter.output.expensesCreated().get(0);
+        assertEquals(created.getExpenseId(), item.expenseId());
+        assertEquals(jax.getUserId(), item.otherParticipantId());
+        assertEquals("pending", item.status());
+        assertEquals("Jax", item.otherName());
+    }
+
     /** When a friend pays, the user owes half. */
     @Test
     void whenFriendPaysIOweHalf() {

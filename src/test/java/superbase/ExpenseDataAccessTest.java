@@ -86,6 +86,7 @@ class ExpenseDataAccessTest {
               + "amount numeric(12,2) not null, created_at timestamp with time zone not null, "
               + "paid_by uuid references users, "
               + "other_participant_id uuid references users, status text not null)");
+      setup.execute("create table notifications (id uuid primary key, payload text not null)");
       insertUser(fixture, payerId, "payer");
       insertUser(fixture, other, "other");
 
@@ -118,7 +119,16 @@ class ExpenseDataAccessTest {
         assertNotNull(result.getObject("created_at"));
         assertFalse(result.next());
       }
+      try (PreparedStatement notification = fixture.prepareStatement(
+              "insert into notifications values (?, ?)")) {
+        notification.setObject(1, UUID.randomUUID());
+        notification.setString(2, "{\"expenseId\":\"" + expenseId + "\"}");
+        notification.executeUpdate();
+      }
       assertTrue(dataAccess.removeExpense(expenseId, payerId));
+      try (ResultSet result = setup.executeQuery("select * from notifications")) {
+        assertFalse(result.next());
+      }
       assertFalse(dataAccess.removeExpense(expenseId, payerId));
       assertFalse(dataAccess.updateExpense(expenseId, payerId, "Tea", 3.10));
     }

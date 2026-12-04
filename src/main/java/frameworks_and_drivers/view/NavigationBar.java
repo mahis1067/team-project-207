@@ -22,6 +22,9 @@ class NavigationBar extends JPanel {
     private final ViewManagerModel viewManagerModel;
     /** Name of the screen this menu sits on, shown highlighted. */
     private final String activeView;
+    private final Runnable activeViewAction;
+    private JButton expensesItem;
+    private JButton addExpenseItem;
 
     /**
      * Builds the menu.
@@ -30,8 +33,14 @@ class NavigationBar extends JPanel {
      * @param activeView the screen this menu is shown on
      */
     NavigationBar(ViewManagerModel viewManagerModel, String activeView) {
+        this(viewManagerModel, activeView, null);
+    }
+
+    NavigationBar(ViewManagerModel viewManagerModel, String activeView,
+                  Runnable activeViewAction) {
         this.viewManagerModel = viewManagerModel;
         this.activeView = activeView;
+        this.activeViewAction = activeViewAction;
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(Theme.WHITE);
@@ -81,8 +90,24 @@ class NavigationBar extends JPanel {
                 Integer.MAX_VALUE, item.getPreferredSize().height));
         item.addActionListener(e -> {
             if (addExpense) viewManagerModel.requestAddExpense();
+            else if (viewName.equals(activeView) && activeViewAction != null) {
+                activeViewAction.run();
+            }
             else viewManagerModel.setActiveView(viewName);
         });
+        if ("Expenses".equals(text)) expensesItem = item;
+        if ("Add expense".equals(text)) addExpenseItem = item;
         add(item);
+    }
+
+    void setAddExpenseActive(boolean active) {
+        setItemActive(expensesItem, !active);
+        setItemActive(addExpenseItem, active);
+    }
+
+    private static void setItemActive(JButton item, boolean active) {
+        item.setFont(active ? Theme.BODY.deriveFont(Font.BOLD) : Theme.BODY);
+        item.setBackground(active ? Theme.BLUE_LIGHT : Theme.WHITE);
+        item.setForeground(active ? Theme.BLUE : Theme.TEXT);
     }
 }

@@ -1,6 +1,7 @@
 package app;
 
 import app_buisness_rules.individual_expenses.AddIndExpenseInteractor;
+import app_buisness_rules.individual_expenses.RemoveIndExpenseInteractor;
 import app_buisness_rules.friend_requests.AcceptFriendRequestInteractor;
 import app_buisness_rules.friend_requests.DenyFriendRequestInteractor;
 import app_buisness_rules.friend_requests.SendFriendRequestInteractor;
@@ -24,6 +25,9 @@ import frameworks_and_drivers.view.ViewManager;
 import interface_adapters.individual_expenses.AddIndExpenseController;
 import interface_adapters.individual_expenses.AddIndExpensePresenter;
 import interface_adapters.individual_expenses.AddIndExpenseViewModel;
+import interface_adapters.individual_expenses.RemoveIndExpenseController;
+import interface_adapters.individual_expenses.RemoveIndExpensePresenter;
+import interface_adapters.individual_expenses.RemoveIndExpenseViewModel;
 import interface_adapters.friend_requests.AcceptFriendRequestController;
 import interface_adapters.friend_requests.AcceptFriendRequestPresenter;
 import interface_adapters.friend_requests.AcceptFriendRequestViewModel;
@@ -335,6 +339,13 @@ public class AppBuilder {
                 sessionState,
                 new AddIndExpensePresenter(addExpenseViewModel),
                 events)));
+    RemoveIndExpenseViewModel removeExpenseViewModel = new RemoveIndExpenseViewModel();
+    expenseView.setRemoveExpenseController(
+        new RemoveIndExpenseController(
+            new RemoveIndExpenseInteractor(
+                expenseDataAccess, sessionState,
+                new RemoveIndExpensePresenter(removeExpenseViewModel))),
+        removeExpenseViewModel);
     notificationsView.setExpenseActions((item, userId) -> {
           expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.CONFIRM);
           events.expenseConfirmed(

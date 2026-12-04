@@ -1,7 +1,12 @@
 package frameworks_and_drivers.view;
 
+import app_buisness_rules.view_dashboard.RecentExpense;
+import entities.expenses.ExpenseFactory;
+import entities.users.CurrencyType;
 import interface_adapters.individual_expenses.AddIndExpenseController;
 import interface_adapters.individual_expenses.AddIndExpenseViewModel;
+import interface_adapters.individual_expenses.RemoveIndExpenseController;
+import interface_adapters.individual_expenses.RemoveIndExpenseViewModel;
 import interface_adapters.load_friends.LoadFriendsController;
 import interface_adapters.load_friends.LoadFriendsViewModel;
 import interface_adapters.view_dashboard.ViewDashboardController;
@@ -17,6 +22,7 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
@@ -45,6 +51,7 @@ public class ExpenseView extends JPanel {
     };
     /** Used to switch screens. */
     private final ViewManagerModel viewManagerModel;
+    private final NavigationBar navigationBar;
     /** Holds the result of adding an expense. */
     private final AddIndExpenseViewModel addExpenseViewModel;
     /** Holds the user's friends once they are loaded. */
@@ -52,6 +59,7 @@ public class ExpenseView extends JPanel {
     private final CardLayout pageLayout = new CardLayout();
     private final JPanel pages = new JPanel(pageLayout);
     private final JPanel expensesToPayList = new JPanel();
+    private final JPanel expensesMadeList = new JPanel();
     /** What the expense was for. */
     private final JTextField descriptionField = Theme.textField();
     /** Total amount paid. */
@@ -85,6 +93,9 @@ public class ExpenseView extends JPanel {
     private List<UUID> friendIds = new ArrayList<>();
     /** Sends new expenses to the add expense use case. */
     private AddIndExpenseController addExpenseController;
+    private RemoveIndExpenseController removeExpenseController;
+    private RemoveIndExpenseViewModel removeExpenseViewModel;
+    private List<UUID> replacingExpenseIds = List.of();
     /** Asks the load friends use case for the users friends. */
     private LoadFriendsController loadFriendsController;
     private ViewDashboardController viewDashboardController;
@@ -112,11 +123,14 @@ public class ExpenseView extends JPanel {
         splitWithList.setBackground(Theme.WHITE);
         setLayout(new BorderLayout());
         setBackground(Theme.BACKGROUND);
-        add(new NavigationBar(viewManagerModel, ViewNames.EXPENSE),
-                BorderLayout.WEST);
+        navigationBar = new NavigationBar(
+                viewManagerModel, ViewNames.EXPENSE, this::showExpensesPage);
+        add(navigationBar, BorderLayout.WEST);
         pages.setOpaque(false);
         expensesToPayList.setLayout(new BoxLayout(expensesToPayList, BoxLayout.Y_AXIS));
         expensesToPayList.setOpaque(false);
+        expensesMadeList.setLayout(new BoxLayout(expensesMadeList, BoxLayout.Y_AXIS));
+        expensesMadeList.setOpaque(false);
         pages.add(buildExpensesPage(), EXPENSES_PAGE);
         pages.add(buildAddExpensePage(), ADD_EXPENSE_PAGE);
         pageLayout.show(pages, EXPENSES_PAGE);
@@ -133,10 +147,7 @@ public class ExpenseView extends JPanel {
                 viewManagerModel.setActiveView(ViewNames.EXPENSE);
                 showAddExpenseForm();
             } else if (ViewNames.EXPENSE.equals(viewManagerModel.getActiveView())) {
-                pageLayout.show(pages, EXPENSES_PAGE);
-                statusLabel.setText(" ");
-                if (loadFriendsController != null) loadFriendsController.execute();
-                refreshExpenses();
+                showExpensesPage();
             }
         });
         loadFriendsViewModel.addPropertyChangeListener(e -> showFriends());
@@ -154,20 +165,33 @@ public class ExpenseView extends JPanel {
         header.add(addButton, BorderLayout.EAST);
         page.add(header, BorderLayout.NORTH);
 
-        JScrollPane scroll = new JScrollPane(expensesToPayList);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        JPanel card = Theme.card();
-        card.setLayout(new BorderLayout(0, Theme.GAP));
-        card.add(Theme.label("Confirmed expenses you owe", Theme.HEADING, Theme.TEXT),
+        JPanel cards = new JPanel(new GridLayout(2, 1, 0, Theme.GAP));
+        cards.setOpaque(false);
+        JScrollPane payScroll = new JScrollPane(expensesToPayList);
+        payScroll.setBorder(BorderFactory.createEmptyBorder());
+        payScroll.setOpaque(false);
+        payScroll.getViewport().setOpaque(false);
+        JPanel payCard = Theme.card();
+        payCard.setLayout(new BorderLayout(0, Theme.GAP));
+        payCard.add(Theme.label("Confirmed expenses you owe", Theme.HEADING, Theme.TEXT),
                 BorderLayout.NORTH);
-        card.add(scroll, BorderLayout.CENTER);
+        payCard.add(payScroll, BorderLayout.CENTER);
         JButton notificationsButton = Theme.secondaryButton("Open notifications");
         notificationsButton.addActionListener(
                 event -> viewManagerModel.setActiveView(ViewNames.NOTIFICATIONS));
-        card.add(notificationsButton, BorderLayout.SOUTH);
-        page.add(card, BorderLayout.CENTER);
+        payCard.add(notificationsButton, BorderLayout.SOUTH);
+        JScrollPane madeScroll = new JScrollPane(expensesMadeList);
+        madeScroll.setBorder(BorderFactory.createEmptyBorder());
+        madeScroll.setOpaque(false);
+        madeScroll.getViewport().setOpaque(false);
+        JPanel madeCard = Theme.card();
+        madeCard.setLayout(new BorderLayout(0, Theme.GAP));
+        madeCard.add(Theme.label("Expenses you made", Theme.HEADING, Theme.TEXT),
+                BorderLayout.NORTH);
+        madeCard.add(madeScroll, BorderLayout.CENTER);
+        cards.add(payCard);
+        cards.add(madeCard);
+        page.add(cards, BorderLayout.CENTER);
         return page;
     }
 
@@ -199,6 +223,12 @@ public class ExpenseView extends JPanel {
         this.loadFriendsController = loadFriendsController;
     }
 
+    public void setRemoveExpenseController(
+            RemoveIndExpenseController controller, RemoveIndExpenseViewModel viewModel) {
+        removeExpenseController = controller;
+        removeExpenseViewModel = viewModel;
+    }
+
     public void setViewDashboard(
             ViewDashboardController controller, ViewDashboardViewModel viewModel) {
         viewDashboardController = controller;
@@ -211,7 +241,16 @@ public class ExpenseView extends JPanel {
     }
 
     public void showAddExpenseForm() {
+        navigationBar.setAddExpenseActive(true);
         pageLayout.show(pages, ADD_EXPENSE_PAGE);
+    }
+
+    private void showExpensesPage() {
+        navigationBar.setAddExpenseActive(false);
+        pageLayout.show(pages, EXPENSES_PAGE);
+        statusLabel.setText(" ");
+        if (loadFriendsController != null) loadFriendsController.execute();
+        refreshExpenses();
     }
 
     /**
@@ -255,8 +294,7 @@ public class ExpenseView extends JPanel {
 
         JButton cancelButton = Theme.secondaryButton("Cancel");
         JButton addButton = Theme.primaryButton("Add expense");
-        cancelButton.addActionListener(e ->
-                pageLayout.show(pages, EXPENSES_PAGE));
+        cancelButton.addActionListener(e -> showExpensesPage());
         addButton.addActionListener(e -> addExpense());
 
         JPanel buttons =
@@ -302,6 +340,30 @@ public class ExpenseView extends JPanel {
 
     private void showResult() {
         AddIndExpenseViewModel.State state = addExpenseViewModel.getState();
+        if (!replacingExpenseIds.isEmpty()) {
+            List<UUID> oldExpenseIds = replacingExpenseIds;
+            replacingExpenseIds = List.of();
+            if (state.errorMessage() != null) {
+                statusLabel.setText(state.errorMessage());
+                JOptionPane.showMessageDialog(
+                        this, state.errorMessage(), "Unable to update expense",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            String removeError = removeExpenses(oldExpenseIds);
+            String message = removeError == null
+                    ? "Expense updated. It is waiting for your friend's confirmation."
+                    : "The new expense was created, but the original could not be removed: "
+                            + removeError;
+            statusLabel.setText(removeError == null
+                    ? "Waiting for confirmation." : "Replacement created; original remains.");
+            refreshExpenses();
+            JOptionPane.showMessageDialog(
+                    this, message, removeError == null ? "Expense updated" : "Update incomplete",
+                    removeError == null
+                            ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         if (state.errorMessage() != null) {
             statusLabel.setText(state.errorMessage());
             return;
@@ -330,8 +392,24 @@ public class ExpenseView extends JPanel {
         }
     }
 
+    private String removeExpenses(List<UUID> expenseIds) {
+        int failures = 0;
+        String firstError = null;
+        for (UUID expenseId : expenseIds) {
+            removeExpenseController.execute(expenseId);
+            String error = removeExpenseViewModel.getState().errorMessage();
+            if (error != null) {
+                failures++;
+                if (firstError == null) firstError = error;
+            }
+        }
+        return failures == 0 ? null
+                : failures + " expense(s) could not be removed: " + firstError;
+    }
+
     private void showExpensesToPay() {
         expensesToPayList.removeAll();
+        expensesMadeList.removeAll();
         List<String> expenses =
                 viewDashboardViewModel == null
                         ? List.of()
@@ -349,8 +427,188 @@ public class ExpenseView extends JPanel {
                 expensesToPayList.add(row);
             }
         }
+        List<RecentExpense> created = viewDashboardViewModel == null
+                ? List.of() : viewDashboardViewModel.getExpensesCreated();
+        if (viewDashboardViewModel != null && viewDashboardViewModel.getError() != null) {
+            expensesMadeList.add(Theme.label(
+                    viewDashboardViewModel.getError(), Theme.BODY, Theme.MUTED));
+        } else if (created.isEmpty()) {
+            expensesMadeList.add(
+                    Theme.label("You have no active expenses you created.", Theme.BODY, Theme.MUTED));
+        } else {
+            for (RecentExpense expense : created) {
+                CurrencyType currency = expense.payerCurrency();
+                String amountText;
+                try {
+                    double amount = ExpenseFactory.convertAmount(
+                            expense.amount(), CurrencyType.USD, currency);
+                    amountText = currency.formatAmount(amount);
+                } catch (IllegalStateException exception) {
+                    amountText = CurrencyType.USD.formatAmount(expense.amount())
+                            + " (conversion unavailable: " + exception.getMessage() + ")";
+                }
+                String status = "pending".equalsIgnoreCase(expense.status())
+                        ? "pending confirmation" : expense.status();
+                JPanel row = new JPanel(new BorderLayout(Theme.GAP, 0));
+                row.setOpaque(false);
+                row.add(Theme.label(
+                        expense.description() + " with " + expense.otherName() + " \u00B7 "
+                                + amountText
+                                + " \u00B7 " + status, Theme.BODY, Theme.TEXT),
+                        BorderLayout.CENTER);
+                JButton editButton = Theme.secondaryButton("Edit");
+                editButton.setEnabled(expense.expenseId() != null
+                        && expense.otherParticipantId() != null);
+                editButton.addActionListener(event -> editExpense(expense));
+                row.add(editButton, BorderLayout.EAST);
+                row.setBorder(BorderFactory.createEmptyBorder(0, 0, Theme.PAD, 0));
+                expensesMadeList.add(row);
+            }
+        }
         expensesToPayList.revalidate();
         expensesToPayList.repaint();
+        expensesMadeList.revalidate();
+        expensesMadeList.repaint();
+    }
+
+    private void editExpense(RecentExpense expense) {
+        if (addExpenseController == null || removeExpenseController == null
+                || removeExpenseViewModel == null) {
+            JOptionPane.showMessageDialog(
+                    this, "Editing expenses is not available.", "Unable to edit expense",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (loadFriendsController != null) loadFriendsController.execute();
+        List<RecentExpense> splitExpenses = expensesInSplit(expense);
+        List<UUID> existingFriendIds = splitExpenses.stream()
+                .map(RecentExpense::otherParticipantId)
+                .filter(Objects::nonNull)
+                .toList();
+        JTextField description = Theme.textField();
+        description.setText(expense.description());
+        JTextField amount = Theme.textField();
+        double totalAmount = splitExpenses.stream().mapToDouble(RecentExpense::amount).sum();
+        try {
+            amount.setText(String.format(
+                    java.util.Locale.ROOT, "%.2f",
+                    ExpenseFactory.convertAmount(
+                            totalAmount, CurrencyType.USD, expense.payerCurrency())));
+        } catch (IllegalStateException exception) {
+            int choice = JOptionPane.showOptionDialog(
+                    this, "Currency conversion is unavailable: " + exception.getMessage(),
+                    "Unable to edit expense", JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.ERROR_MESSAGE, null,
+                    new String[] {"Delete expense", "Cancel"}, "Cancel");
+            if (choice == 0) deleteExpenses(splitExpenses);
+            return;
+        }
+        List<JCheckBox> friendChecks = new ArrayList<>();
+        List<UUID> selectableFriendIds = new ArrayList<>();
+        List<UUID> availableFriendIds = loadFriendsViewModel.getFriendIds();
+        List<String> friendNames = loadFriendsViewModel.getFriendDisplayNames();
+        for (int i = 0; i < Math.min(availableFriendIds.size(), friendNames.size()); i++) {
+            UUID friendId = availableFriendIds.get(i);
+            friendChecks.add(friendCheckBox(friendNames.get(i), existingFriendIds.contains(friendId)));
+            selectableFriendIds.add(friendId);
+        }
+        for (RecentExpense splitExpense : splitExpenses) {
+            UUID friendId = splitExpense.otherParticipantId();
+            if (friendId != null && !selectableFriendIds.contains(friendId)) {
+                String name = splitExpense.otherName() == null
+                        ? "Existing participant" : splitExpense.otherName();
+                friendChecks.add(friendCheckBox(name, true));
+                selectableFriendIds.add(friendId);
+            }
+        }
+        JPanel friendChoices = new JPanel();
+        friendChoices.setLayout(new BoxLayout(friendChoices, BoxLayout.Y_AXIS));
+        friendChecks.forEach(friendChoices::add);
+        JScrollPane friendScroll = new JScrollPane(friendChoices);
+        friendScroll.setPreferredSize(new Dimension(320, 120));
+        JPanel fields = new JPanel(new GridLayout(0, 2, Theme.GAP, Theme.GAP));
+        fields.add(new JLabel("Description"));
+        fields.add(description);
+        fields.add(new JLabel("Amount"));
+        fields.add(amount);
+        fields.add(new JLabel("Split among"));
+        fields.add(friendScroll);
+        String[] actions = {"Save changes", "Delete expense", "Cancel"};
+        int choice = JOptionPane.showOptionDialog(
+                this, fields, "Edit expense details",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                null, actions, actions[0]);
+        if (choice == 1) {
+            int confirm = JOptionPane.showConfirmDialog(
+                    this, "Delete this expense and its split shares?",
+                    "Delete expense", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (confirm == JOptionPane.YES_OPTION) {
+                deleteExpenses(splitExpenses);
+            }
+            return;
+        }
+        if (choice != 0) {
+            return;
+        }
+        List<UUID> selectedFriendIds = new ArrayList<>();
+        for (int i = 0; i < friendChecks.size(); i++) {
+            if (friendChecks.get(i).isSelected()) {
+                selectedFriendIds.add(selectableFriendIds.get(i));
+            }
+        }
+        if (selectedFriendIds.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this, "Select at least one friend to split the expense with.",
+                    "No friends selected", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        double newAmount;
+        try {
+            newAmount = Double.parseDouble(amount.getText().trim());
+        } catch (NumberFormatException exception) {
+            JOptionPane.showMessageDialog(
+                    this, "Enter the amount as a number, e.g., 12.50.",
+                    "Invalid amount", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        replacingExpenseIds = splitExpenses.stream()
+                .map(RecentExpense::expenseId)
+                .filter(Objects::nonNull)
+                .toList();
+        addExpenseController.execute(
+                selectedFriendIds, description.getText(), newAmount);
+    }
+
+    private List<RecentExpense> expensesInSplit(RecentExpense selected) {
+        if (selected.date() == null || viewDashboardViewModel == null) {
+            return List.of(selected);
+        }
+        List<RecentExpense> split = viewDashboardViewModel.getExpensesCreated().stream()
+                .filter(item -> selected.date().equals(item.date()))
+                .filter(item -> Objects.equals(selected.description(), item.description()))
+                .toList();
+        return split.isEmpty() ? List.of(selected) : split;
+    }
+
+    private void deleteExpenses(List<RecentExpense> expenses) {
+        List<UUID> expenseIds = expenses.stream()
+                .map(RecentExpense::expenseId)
+                .filter(Objects::nonNull)
+                .toList();
+        String error = removeExpenses(expenseIds);
+        refreshExpenses();
+        JOptionPane.showMessageDialog(
+                this,
+                error == null ? "Expense deleted." : "Expense deletion incomplete: " + error,
+                error == null ? "Expense deleted" : "Delete incomplete",
+                error == null ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+    }
+
+    private static JCheckBox friendCheckBox(String name, boolean selected) {
+        JCheckBox checkBox = new JCheckBox(name, selected);
+        checkBox.setFont(Theme.BODY);
+        checkBox.setOpaque(false);
+        return checkBox;
     }
 
     private static JComboBox<String> styledBox(String[] options) {

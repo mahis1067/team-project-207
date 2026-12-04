@@ -17,12 +17,20 @@ public record ViewDashboardOutputData(double youOwe,
                                       double netBalance,
                                       List<FriendBalance> balances,
                                       List<RecentExpense> recentExpenses,
-                                      List<RecentExpense> expensesToPay) {
+                                      List<RecentExpense> expensesToPay,
+                                      List<RecentExpense> expensesCreated) {
 
     public ViewDashboardOutputData(double youOwe, double owedToYou, double netBalance,
                                    List<FriendBalance> balances,
                                    List<RecentExpense> recentExpenses) {
-        this(youOwe, owedToYou, netBalance, balances, recentExpenses, List.of());
+        this(youOwe, owedToYou, netBalance, balances, recentExpenses, List.of(), List.of());
+    }
+
+    public ViewDashboardOutputData(double youOwe, double owedToYou, double netBalance,
+                                   List<FriendBalance> balances,
+                                   List<RecentExpense> recentExpenses,
+                                   List<RecentExpense> expensesToPay) {
+        this(youOwe, owedToYou, netBalance, balances, recentExpenses, expensesToPay, List.of());
     }
 
     /** Stores copies of the lists so they can't be changed later. */
@@ -30,5 +38,6 @@ public record ViewDashboardOutputData(double youOwe,
         balances = List.copyOf(balances);
         recentExpenses = List.copyOf(recentExpenses);
         expensesToPay = List.copyOf(expensesToPay);
+        expensesCreated = List.copyOf(expensesCreated);
     }
 }
