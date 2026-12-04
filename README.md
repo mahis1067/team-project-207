@@ -88,7 +88,7 @@ fully integrated features.
 | As a user, I want to view my balances and recent expenses. | @laura-shehadi | [#34](https://github.com/mahis1067/team-project-207/issues/34) |
 | As a user, I want to receive notifications about relevant activities. | @yuntian-ma | [#36](https://github.com/mahis1067/team-project-207/issues/36) |
 | As a user, I want to view notifications in a dedicated interface. | @laura-shehadi | [#37](https://github.com/mahis1067/team-project-207/issues/37) |
-| As a user, I want my account and financial information to persist between sessions. | @mahis1067 | [#9](https://github.com/mahis1067/team-project-207/issues/9) |
+| As a user, I want to handle and view expenses in different currencies. | @mahis1067 | [#40](https://github.com/mahis1067/team-project-207/issues/40) |
 
 These assignments identify primary responsibilities.
 Implementation, integration, testing, and code review
