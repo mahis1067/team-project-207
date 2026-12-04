@@ -11,12 +11,15 @@ public class ViewManagerModel {
 
     /** Property name fired when the active view changes. */
     public static final String ACTIVE_VIEW = "activeView";
+    /** Property name fired when the add-expense form is requested. */
+    public static final String ADD_EXPENSE_REQUESTED = "addExpenseRequested";
 
     /** Notifies listeners when the active view changes. */
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
     /** Name of the screen currently shown. */
     private String activeView = "";
+    private int addExpenseRequestCount;
 
     /**
      * Returns the name of the active view.
@@ -36,6 +39,13 @@ public class ViewManagerModel {
         String oldView = activeView;
         activeView = viewName;
         support.firePropertyChange(ACTIVE_VIEW, oldView, viewName);
+    }
+
+    /** Requests that the existing expense screen open its add form. */
+    public void requestAddExpense() {
+        int previous = addExpenseRequestCount++;
+        support.firePropertyChange(
+                ADD_EXPENSE_REQUESTED, previous, addExpenseRequestCount);
     }
 
     /**

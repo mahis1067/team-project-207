@@ -19,6 +19,7 @@ public class LoginViewModel {
 
     private UUID userId;
     private String username;
+    private String fullName;
     private CurrencyType currencyType = CurrencyType.USD;
     private String errorMessage;
     private boolean successful;
@@ -41,8 +42,15 @@ public class LoginViewModel {
      * @param currencyType the authenticated user's preferred currency
      */
     public void setSuccess(UUID userId, String username, CurrencyType currencyType) {
+        setSuccess(userId, username, "Unknown user", currencyType);
+    }
+
+    /** Updates the state after successful login with the user's full name. */
+    public void setSuccess(
+            UUID userId, String username, String fullName, CurrencyType currencyType) {
         this.userId = userId;
         this.username = username;
+        this.fullName = fullName == null || fullName.isBlank() ? "Unknown user" : fullName;
         this.currencyType = java.util.Objects.requireNonNull(currencyType, "currencyType");
         this.errorMessage = null;
         this.successful = true;
@@ -57,6 +65,7 @@ public class LoginViewModel {
     public void setError(String errorMessage) {
         this.userId = null;
         this.username = null;
+        this.fullName = null;
         this.currencyType = CurrencyType.USD;
         this.errorMessage = errorMessage;
         this.successful = false;
@@ -88,6 +97,11 @@ public class LoginViewModel {
      */
     public String getUsername() {
         return username;
+    }
+
+    /** Returns the authenticated user's full name. */
+    public String getFullName() {
+        return fullName;
     }
 
     /** Returns the authenticated user's preferred currency. */

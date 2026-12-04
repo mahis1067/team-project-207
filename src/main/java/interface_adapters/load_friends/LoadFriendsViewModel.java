@@ -12,6 +12,7 @@ public class LoadFriendsViewModel {
   private final PropertyChangeSupport support = new PropertyChangeSupport(this);
   private List<UUID> friendIds = new ArrayList<>();
   private List<String> friendNames = new ArrayList<>();
+  private List<String> friendDisplayNames = new ArrayList<>();
   private String errorMessage;
 
   /**
@@ -30,6 +31,11 @@ public class LoadFriendsViewModel {
    */
   public List<String> getFriendNames() {
     return friendNames;
+  }
+
+  /** Returns first names for friend-facing UI, aligned with the friend IDs. */
+  public List<String> getFriendDisplayNames() {
+    return friendDisplayNames;
   }
 
   /**
@@ -59,8 +65,22 @@ public class LoadFriendsViewModel {
    */
   public void setFriends(List<UUID> newFriendIds, List<String> newFriendNames,
       String newErrorMessage) {
+    setFriends(newFriendIds, newFriendNames, newFriendNames, newErrorMessage);
+  }
+
+  /**
+   * Saves the loaded friends and their UI display names.
+   *
+   * @param newFriendIds the IDs of the friends
+   * @param newFriendNames the usernames of the friends
+   * @param newFriendDisplayNames the first names shown in the UI
+   * @param newErrorMessage the failure message, or null if loading worked
+   */
+  public void setFriends(List<UUID> newFriendIds, List<String> newFriendNames,
+      List<String> newFriendDisplayNames, String newErrorMessage) {
     friendIds = newFriendIds;
     friendNames = newFriendNames;
+    friendDisplayNames = newFriendDisplayNames;
     errorMessage = newErrorMessage;
   }
 

@@ -131,7 +131,7 @@ public class FriendsView extends JPanel {
 
   private void showFriends() {
     friends.clear();
-    for (String name : loadFriendsViewModel.getFriendNames()) {
+    for (String name : loadFriendsViewModel.getFriendDisplayNames()) {
       friends.addElement(name);
     }
     if (loadFriendsViewModel.getErrorMessage() != null) {

@@ -325,6 +325,7 @@ public class AppBuilder {
                 sessionState,
                 new LoadFriendsPresenter(loadFriendsViewModel)));
     expenseView.setLoadFriendsController(loadFriendsController);
+    expenseView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
     friendsView.setLoadFriendsController(loadFriendsController);
 
     expenseView.setAddExpenseController(
@@ -369,7 +370,9 @@ public class AppBuilder {
             new ViewDashboardInteractor(
                     new SupabaseViewDashboardDataAccess(new PostgresDataSource()),
                     new ViewDashboardPresenter(viewModel));
-    dashboardView.setViewDashboard(new ViewDashboardController(interactor), viewModel);
+    ViewDashboardController controller = new ViewDashboardController(interactor);
+    dashboardView.setViewDashboard(controller, viewModel);
+    if (expenseView != null) expenseView.setViewDashboard(controller, viewModel);
     return this;
   }
 

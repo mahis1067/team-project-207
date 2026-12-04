@@ -202,7 +202,7 @@ public class SupabaseFriendshipDao {
    */
   public List<User> findFriends(UUID userId) throws SQLException {
     String sql =
-        "select id, username from users where id in "
+        "select id, username, first_name, last_name from users where id in "
             + "(select sent_to from friendships where requested_by = ? and status = 'ADDED') "
             + "or id in "
             + "(select requested_by from friendships where sent_to = ? and status = 'ADDED') "
@@ -216,7 +216,11 @@ public class SupabaseFriendshipDao {
         while (rs.next()) {
           UUID friendId = rs.getObject("id", UUID.class);
           String username = rs.getString("username");
-          friends.add(UserFactory.create(friendId, username, null, null, null, new ArrayList<>()));
+          String firstName = rs.getString("first_name");
+          String lastName = rs.getString("last_name");
+          friends.add(
+              UserFactory.create(
+                  friendId, username, null, firstName, lastName, new ArrayList<>()));
         }
       }
     }

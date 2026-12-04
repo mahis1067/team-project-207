@@ -1,8 +1,10 @@
 package interface_adapters.view_dashboard;
 
+import entities.users.CurrencyType;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
+import java.util.Objects;
 
 /** Holds the dashboard text, ready to show on screen. */
 public class ViewDashboardViewModel {
@@ -26,8 +28,11 @@ public class ViewDashboardViewModel {
     private List<String> balances = List.of();
     /** One line per recent expense. */
     private List<String> recentExpenses = List.of();
+    /** One line per confirmed expense the user owes. */
+    private List<String> expensesToPay = List.of();
     /** The last error, or null if loading worked. */
     private String error;
+    private CurrencyType currencyType = CurrencyType.USD;
 
     /**
      * Stores a successfully loaded dashboard and notifies listeners.
@@ -41,11 +46,18 @@ public class ViewDashboardViewModel {
     public void setDashboard(String youOwe, String owedToYou,
                              String netBalance, List<String> balances,
                              List<String> recentExpenses) {
+        setDashboard(youOwe, owedToYou, netBalance, balances, recentExpenses, List.of());
+    }
+
+    public void setDashboard(String youOwe, String owedToYou,
+                             String netBalance, List<String> balances,
+                             List<String> recentExpenses, List<String> expensesToPay) {
         this.youOwe = youOwe;
         this.owedToYou = owedToYou;
         this.netBalance = netBalance;
         this.balances = List.copyOf(balances);
         this.recentExpenses = List.copyOf(recentExpenses);
+        this.expensesToPay = List.copyOf(expensesToPay);
         this.error = null;
         support.firePropertyChange(STATE, null, this);
     }
@@ -103,6 +115,14 @@ public class ViewDashboardViewModel {
      */
     public List<String> getRecentExpenses() {
         return recentExpenses;
+    }
+
+    public List<String> getExpensesToPay() { return expensesToPay; }
+
+    public CurrencyType getCurrencyType() { return currencyType; }
+
+    public void setCurrencyType(CurrencyType value) {
+        this.currencyType = Objects.requireNonNull(value);
     }
 
     /**

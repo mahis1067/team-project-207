@@ -50,6 +50,10 @@ public final class NotificationRowMapper {
       throw new IllegalArgumentException("Invalid notification payload JSON.", exception);
     }
 
+    if (row.senderDisplayName() != null && !row.senderDisplayName().isBlank()) {
+      payload.put(Notification.SENDER_USERNAME_KEY, row.senderDisplayName());
+    }
+
     return NotificationFactory.fromRecord(
         row.id(),
         row.senderId(),

@@ -20,7 +20,8 @@ public class LoadFriendsPresenter implements LoadFriendsOutputBoundary {
 
   @Override
   public void prepareSuccessView(LoadFriendsOutputData output) {
-    viewModel.setFriends(output.getFriendIds(), output.getFriendNames(), null);
+    viewModel.setFriends(output.getFriendIds(), output.getFriendNames(),
+        output.getFriendDisplayNames(), null);
     viewModel.firePropertyChanged();
   }
 

@@ -107,12 +107,30 @@ public final class ViewDashboardInteractor
                 })
                 .toList();
 
+        List<RecentExpense> expensesToPay = expenses.stream()
+                .filter(expense -> "confirmed".equalsIgnoreCase(expense.getStatusAll()))
+                .filter(expense -> !expense.getPayer().getUserId().equals(me)
+                        && includes(expense.getParticipants(), me))
+                .sorted(Comparator.comparing(Expense::getDateCreated,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(expense -> {
+                    User payer = expense.getPayer();
+                    User other = expense.getParticipants().stream()
+                            .filter(person -> !person.getUserId().equals(payer.getUserId()))
+                            .findFirst().orElse(payer);
+                    return new RecentExpense(expense.getDescription(),
+                            nameOf(payer, me), expense.getAmount(), expense.getDateCreated(),
+                            payer.getCurrencyType(), other.getCurrencyType());
+                })
+                .toList();
+
         presenter.prepareSuccessView(new ViewDashboardOutputData(
                 roundToCents(youOwe),
                 roundToCents(owedToYou),
                 roundToCents(owedToYou - youOwe),
                 balances,
-                recent));
+                recent,
+                expensesToPay));
     }
 
     private static boolean isSettled(Expense expense) {
@@ -141,7 +159,7 @@ public final class ViewDashboardInteractor
         if (user.getUserId().equals(me)) {
             return "You";
         }
-        return user.getUsername();
+        return user.getFullName();
     }
 
     private static double roundToCents(double value) {

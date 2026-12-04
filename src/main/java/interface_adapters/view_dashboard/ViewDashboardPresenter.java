@@ -9,7 +9,6 @@ import app_buisness_rules.view_dashboard.ViewDashboardOutputData;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Turns the dashboard numbers into text for the screen. */
 public final class ViewDashboardPresenter
@@ -36,10 +35,10 @@ public final class ViewDashboardPresenter
         for (FriendBalance balance : output.balances()) {
             if (balance.amount() > 0) {
                 balances.add(balance.name() + " owes you "
-                        + money(balance.amount()));
+                        + accountMoney(balance.amount()));
             } else {
                 balances.add("You owe " + balance.name() + " "
-                        + money(-balance.amount()));
+                        + accountMoney(-balance.amount()));
             }
         }
 
@@ -55,11 +54,14 @@ public final class ViewDashboardPresenter
         }
 
         viewModel.setDashboard(
-                money(output.youOwe()),
-                money(output.owedToYou()),
+                accountMoney(output.youOwe()),
+                accountMoney(output.owedToYou()),
                 signedMoney(output.netBalance()),
                 balances,
-                recent);
+                recent,
+                output.expensesToPay().stream().map(expense -> expense.description()
+                        + " \u00B7 paid by " + expense.paidBy() + " \u00B7 "
+                        + recentMoney(expense)).toList());
     }
 
     @Override
@@ -68,7 +70,13 @@ public final class ViewDashboardPresenter
     }
 
     private static String money(double amount) {
-        return String.format(Locale.CANADA, "$%.2f", amount);
+        return CurrencyType.USD.formatAmount(amount);
+    }
+
+    private String accountMoney(double amount) {
+        CurrencyType currency = viewModel.getCurrencyType();
+        return currency.formatAmount(
+                ExpenseFactory.convertAmount(amount, CurrencyType.USD, currency));
     }
 
     private static String recentMoney(RecentExpense expense) {
@@ -86,10 +94,10 @@ public final class ViewDashboardPresenter
         return amount;
     }
 
-    private static String signedMoney(double amount) {
+    private String signedMoney(double amount) {
         if (amount < 0) {
-            return "-" + money(-amount);
+            return "-" + accountMoney(-amount);
         }
-        return money(amount);
+        return accountMoney(amount);
     }
 }

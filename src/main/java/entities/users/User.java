@@ -108,6 +108,15 @@ public class User {
     return lastName;
   }
 
+  /** Returns the user's full name, or a neutral label when it is unavailable. */
+  public String getFullName() {
+    String fullName =
+        ((firstName == null ? "" : firstName.trim()) + " "
+                + (lastName == null ? "" : lastName.trim()))
+            .trim();
+    return fullName.isEmpty() ? "Unknown user" : fullName;
+  }
+
   /**
    * Returns a copy of the user's friend IDs.
    *

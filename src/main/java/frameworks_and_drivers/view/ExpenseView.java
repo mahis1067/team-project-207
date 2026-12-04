@@ -4,9 +4,12 @@ import interface_adapters.individual_expenses.AddIndExpenseController;
 import interface_adapters.individual_expenses.AddIndExpenseViewModel;
 import interface_adapters.load_friends.LoadFriendsController;
 import interface_adapters.load_friends.LoadFriendsViewModel;
+import interface_adapters.view_dashboard.ViewDashboardController;
+import interface_adapters.view_dashboard.ViewDashboardViewModel;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -15,13 +18,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -29,6 +35,9 @@ import javax.swing.ListSelectionModel;
 
 /** Screen for recording a shared expense. */
 public class ExpenseView extends JPanel {
+
+    private static final String EXPENSES_PAGE = "expenses";
+    private static final String ADD_EXPENSE_PAGE = "add-expense";
 
     /** Categories the user can pick from. */
     private static final String[] CATEGORIES = {
@@ -40,6 +49,9 @@ public class ExpenseView extends JPanel {
     private final AddIndExpenseViewModel addExpenseViewModel;
     /** Holds the user's friends once they are loaded. */
     private final LoadFriendsViewModel loadFriendsViewModel;
+    private final CardLayout pageLayout = new CardLayout();
+    private final JPanel pages = new JPanel(pageLayout);
+    private final JPanel expensesToPayList = new JPanel();
     /** What the expense was for. */
     private final JTextField descriptionField = Theme.textField();
     /** Total amount paid. */
@@ -75,6 +87,9 @@ public class ExpenseView extends JPanel {
     private AddIndExpenseController addExpenseController;
     /** Asks the load friends use case for the users friends. */
     private LoadFriendsController loadFriendsController;
+    private ViewDashboardController viewDashboardController;
+    private ViewDashboardViewModel viewDashboardViewModel;
+    private Supplier<UUID> currentUserIdSupplier = () -> null;
 
     /**
      * Builds the add expense screen.
@@ -99,26 +114,69 @@ public class ExpenseView extends JPanel {
         setBackground(Theme.BACKGROUND);
         add(new NavigationBar(viewManagerModel, ViewNames.EXPENSE),
                 BorderLayout.WEST);
+        pages.setOpaque(false);
+        expensesToPayList.setLayout(new BoxLayout(expensesToPayList, BoxLayout.Y_AXIS));
+        expensesToPayList.setOpaque(false);
+        pages.add(buildExpensesPage(), EXPENSES_PAGE);
+        pages.add(buildAddExpensePage(), ADD_EXPENSE_PAGE);
+        pageLayout.show(pages, EXPENSES_PAGE);
 
         JPanel content = new JPanel(new BorderLayout(0, Theme.PAD));
         content.setOpaque(false);
         content.setBorder(BorderFactory.createEmptyBorder(
                 Theme.PAD, Theme.PAD, Theme.PAD, Theme.PAD));
-        content.add(Theme.label("Add an expense", Theme.TITLE, Theme.TEXT),
-                BorderLayout.NORTH);
-        content.add(buildForm(), BorderLayout.CENTER);
+        content.add(pages, BorderLayout.CENTER);
         add(content, BorderLayout.CENTER);
 
-        // Load user friends
         viewManagerModel.addPropertyChangeListener(e -> {
-            if (ViewNames.EXPENSE.equals(viewManagerModel.getActiveView())
-                    && loadFriendsController != null) {
+            if (ViewManagerModel.ADD_EXPENSE_REQUESTED.equals(e.getPropertyName())) {
+                viewManagerModel.setActiveView(ViewNames.EXPENSE);
+                showAddExpenseForm();
+            } else if (ViewNames.EXPENSE.equals(viewManagerModel.getActiveView())) {
+                pageLayout.show(pages, EXPENSES_PAGE);
                 statusLabel.setText(" ");
-                loadFriendsController.execute();
+                if (loadFriendsController != null) loadFriendsController.execute();
+                refreshExpenses();
             }
         });
         loadFriendsViewModel.addPropertyChangeListener(e -> showFriends());
         addExpenseViewModel.addPropertyChangeListener(e -> showResult());
+    }
+
+    private JPanel buildExpensesPage() {
+        JPanel page = new JPanel(new BorderLayout(0, Theme.PAD));
+        page.setOpaque(false);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.add(Theme.label("Expenses", Theme.TITLE, Theme.TEXT), BorderLayout.WEST);
+        JButton addButton = Theme.primaryButton("+ Add expense");
+        addButton.addActionListener(event -> showAddExpenseForm());
+        header.add(addButton, BorderLayout.EAST);
+        page.add(header, BorderLayout.NORTH);
+
+        JScrollPane scroll = new JScrollPane(expensesToPayList);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout(0, Theme.GAP));
+        card.add(Theme.label("Confirmed expenses you owe", Theme.HEADING, Theme.TEXT),
+                BorderLayout.NORTH);
+        card.add(scroll, BorderLayout.CENTER);
+        JButton notificationsButton = Theme.secondaryButton("Open notifications");
+        notificationsButton.addActionListener(
+                event -> viewManagerModel.setActiveView(ViewNames.NOTIFICATIONS));
+        card.add(notificationsButton, BorderLayout.SOUTH);
+        page.add(card, BorderLayout.CENTER);
+        return page;
+    }
+
+    private JPanel buildAddExpensePage() {
+        JPanel page = new JPanel(new BorderLayout(0, Theme.PAD));
+        page.setOpaque(false);
+        page.add(Theme.label("Add an expense", Theme.TITLE, Theme.TEXT), BorderLayout.NORTH);
+        page.add(buildForm(), BorderLayout.CENTER);
+        return page;
     }
 
     /**
@@ -141,6 +199,21 @@ public class ExpenseView extends JPanel {
         this.loadFriendsController = loadFriendsController;
     }
 
+    public void setViewDashboard(
+            ViewDashboardController controller, ViewDashboardViewModel viewModel) {
+        viewDashboardController = controller;
+        viewDashboardViewModel = viewModel;
+        viewModel.addPropertyChangeListener(event -> showExpensesToPay());
+    }
+
+    public void setCurrentUserIdSupplier(Supplier<UUID> supplier) {
+        currentUserIdSupplier = supplier;
+    }
+
+    public void showAddExpenseForm() {
+        pageLayout.show(pages, ADD_EXPENSE_PAGE);
+    }
+
     /**
      * Adds a person to the "Split with" list.
      *
@@ -153,7 +226,7 @@ public class ExpenseView extends JPanel {
     private void showFriends() {
         friendListModel.clear();
         friendIds = loadFriendsViewModel.getFriendIds();
-        for (String name : loadFriendsViewModel.getFriendNames()) {
+        for (String name : loadFriendsViewModel.getFriendDisplayNames()) {
             addPerson(name);
         }
 
@@ -183,7 +256,7 @@ public class ExpenseView extends JPanel {
         JButton cancelButton = Theme.secondaryButton("Cancel");
         JButton addButton = Theme.primaryButton("Add expense");
         cancelButton.addActionListener(e ->
-                viewManagerModel.setActiveView(ViewNames.DASHBOARD));
+                pageLayout.show(pages, EXPENSES_PAGE));
         addButton.addActionListener(e -> addExpense());
 
         JPanel buttons =
@@ -234,13 +307,50 @@ public class ExpenseView extends JPanel {
             return;
         }
         int friendCount = state.expenseIds().size();
-        statusLabel.setText(
+        String confirmation =
                 friendCount == 1
-                        ? "Expense added."
-                        : "Expense split with " + friendCount + " friends.");
+                        ? "Expense added. It is waiting for your friend's confirmation."
+                        : "Expense split with " + friendCount
+                                + " friends. It is waiting for their confirmation.";
+        statusLabel.setText("Waiting for confirmation.");
         descriptionField.setText("");
         amountField.setText("");
         splitWithList.clearSelection();
+        refreshExpenses();
+        JOptionPane.showMessageDialog(
+                this, confirmation, "Expense submitted", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void refreshExpenses() {
+        UUID userId = currentUserIdSupplier.get();
+        if (viewDashboardController != null && userId != null) {
+            viewDashboardController.execute(userId);
+        } else {
+            showExpensesToPay();
+        }
+    }
+
+    private void showExpensesToPay() {
+        expensesToPayList.removeAll();
+        List<String> expenses =
+                viewDashboardViewModel == null
+                        ? List.of()
+                        : viewDashboardViewModel.getExpensesToPay();
+        if (viewDashboardViewModel != null && viewDashboardViewModel.getError() != null) {
+            expensesToPayList.add(Theme.label(
+                    viewDashboardViewModel.getError(), Theme.BODY, Theme.MUTED));
+        } else if (expenses.isEmpty()) {
+            expensesToPayList.add(
+                    Theme.label("You have no confirmed expenses to pay.", Theme.BODY, Theme.MUTED));
+        } else {
+            for (String expense : expenses) {
+                JLabel row = Theme.label(expense, Theme.BODY, Theme.TEXT);
+                row.setBorder(BorderFactory.createEmptyBorder(0, 0, Theme.PAD, 0));
+                expensesToPayList.add(row);
+            }
+        }
+        expensesToPayList.revalidate();
+        expensesToPayList.repaint();
     }
 
     private static JComboBox<String> styledBox(String[] options) {

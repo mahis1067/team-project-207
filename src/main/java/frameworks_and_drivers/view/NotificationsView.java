@@ -112,6 +112,15 @@ public class NotificationsView extends JPanel {
     add(content, BorderLayout.CENTER);
   }
 
+  private static JComponent taggedMessage(String type, String message) {
+    JPanel content = verticalPanel();
+    content.add(Theme.tag(type, Theme.CARD_BORDER, Theme.MUTED));
+    JLabel text = Theme.label(message, Theme.BODY, Theme.TEXT);
+    text.putClientProperty("html.disable", Boolean.TRUE);
+    content.add(text);
+    return content;
+  }
+
   public void setCurrentUserIdSupplier(Supplier<UUID> supplier) {
     currentUserIdSupplier = supplier;
   }
@@ -191,17 +200,14 @@ public class NotificationsView extends JPanel {
   /**
    * Shows an answer the user already received, under "Earlier".
    *
-   * @param name the person who answered
-   * @param message the rest of the message
-   * @param confirmed true for a green Confirmed tag, false for red Denied
+   * @param status the result label, such as Confirmed, Denied, or Paid
+   * @param message the notification text
+   * @param confirmed true for a green success tag, false for a red denial tag
    */
-  public void addEarlier(String name, String message, boolean confirmed) {
+  public void addEarlier(String status, String message, boolean confirmed) {
     JComponent pill;
-    if (confirmed) {
-      pill = Theme.tag("Confirmed", Theme.GREEN, Theme.TEXT);
-    } else {
-      pill = Theme.tag("Denied", Theme.RED, Theme.WHITE);
-    }
+    pill = Theme.tag(status, confirmed ? Theme.GREEN : Theme.RED,
+        confirmed ? Theme.TEXT : Theme.WHITE);
     sizeToWidth(pill, PILL_WIDTH);
     JPanel pillHolder = new JPanel(new GridBagLayout());
     pillHolder.setOpaque(false);
@@ -210,7 +216,7 @@ public class NotificationsView extends JPanel {
     JPanel card = Theme.card();
     card.setLayout(new BorderLayout(Theme.PAD, 0));
     card.add(pillHolder, BorderLayout.WEST);
-    card.add(html(bold(name) + " " + message), BorderLayout.CENTER);
+    card.add(html(message), BorderLayout.CENTER);
     addCard(earlierCards, card);
     earlierLabel.setVisible(true);
   }
@@ -270,10 +276,10 @@ public class NotificationsView extends JPanel {
       switch (item.type()) {
         case NEW_FRIEND_REQUEST -> addFriendRequest(item);
         case NEW_EXPENSE_ADDED -> addExpenseNotification(item);
-        case FRIEND_REQUEST_DENIED,
-            EXPENSE_CONFIRMED,
-            EXPENSE_DENIED,
-            EXPENSE_PAID -> addNotificationMessage(item.message(), null, null);
+        case FRIEND_REQUEST_DENIED, EXPENSE_DENIED ->
+            addEarlier("Denied", item.message(), false);
+        case EXPENSE_CONFIRMED -> addEarlier("Confirmed", item.message(), true);
+        case EXPENSE_PAID -> addEarlier("Paid", item.message(), true);
         default -> throw new IllegalArgumentException(
             "Unsupported notification type: " + item.type());
       }
@@ -310,10 +316,7 @@ public class NotificationsView extends JPanel {
   private void addExpenseNotification(NotificationItem item) {
     JPanel card = Theme.card();
     card.setLayout(new BorderLayout(Theme.PAD, 0));
-    JLabel message = Theme.label("", Theme.BODY, Theme.TEXT);
-    message.putClientProperty("html.disable", Boolean.TRUE);
-    message.setText(item.message());
-    card.add(message, BorderLayout.CENTER);
+    card.add(taggedMessage("Expense", item.message()), BorderLayout.CENTER);
 
     boolean confirmed = "confirmed".equalsIgnoreCase(item.expenseStatus());
     JPanel buttons = new JPanel(new GridLayout(1, confirmed ? 1 : 2, Theme.GAP, 0));
@@ -359,10 +362,7 @@ public class NotificationsView extends JPanel {
   private void addFriendRequest(NotificationItem item) {
     JPanel card = Theme.card();
     card.setLayout(new BorderLayout(Theme.PAD, 0));
-    JLabel message = Theme.label("", Theme.BODY, Theme.TEXT);
-    message.putClientProperty("html.disable", Boolean.TRUE);
-    message.setText(item.message());
-    card.add(message, BorderLayout.CENTER);
+    card.add(taggedMessage("Friend request", item.message()), BorderLayout.CENTER);
 
     JButton acceptButton = Theme.primaryButton("Accept");
     JButton denyButton = Theme.secondaryButton("Deny");

@@ -133,8 +133,11 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         if (source == loginViewModel && loginViewModel.isSuccessful()) {
             currentUserId = loginViewModel.getUserId();
             currentCurrency = loginViewModel.getCurrencyType();
+            if (viewDashboardViewModel != null) {
+                viewDashboardViewModel.setCurrencyType(currentCurrency);
+            }
             welcomeLabel.setText(
-                    "Welcome back, " + loginViewModel.getUsername() + "!");
+                    "Welcome back, " + loginViewModel.getFullName() + "!");
             updateCurrencyAmounts();
             loadDashboard();
         } else if (source == logoutViewModel
@@ -175,8 +178,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     private JPanel buildTop() {
         JButton addExpenseButton = Theme.primaryButton("+ Add expense");
         JButton logoutButton = Theme.secondaryButton("Log out");
-        addExpenseButton.addActionListener(e ->
-                viewManagerModel.setActiveView(ViewNames.EXPENSE));
+        addExpenseButton.addActionListener(e -> viewManagerModel.requestAddExpense());
         logoutButton.addActionListener(e -> logOut());
 
         JPanel buttons = new JPanel();
@@ -232,15 +234,25 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         return card;
     }
 
-    private static JPanel listCard(String title, JPanel list) {
+    private JPanel listCard(String title, JPanel list) {
         JPanel holder = new JPanel(new BorderLayout());
         holder.setOpaque(false);
         holder.add(list, BorderLayout.NORTH);
 
         JPanel card = Theme.card();
         card.setLayout(new BorderLayout(0, Theme.GAP));
-        card.add(Theme.label(title, Theme.HEADING, Theme.TEXT),
-                BorderLayout.NORTH);
+        JPanel heading = new JPanel(new BorderLayout());
+        heading.setOpaque(false);
+        heading.add(Theme.label(title, Theme.HEADING, Theme.TEXT), BorderLayout.WEST);
+        if (list == recentList) {
+            JButton seeAll = new JButton("See all");
+            seeAll.setBorderPainted(false);
+            seeAll.setForeground(Theme.BLUE);
+            seeAll.addActionListener(
+                    event -> viewManagerModel.setActiveView(ViewNames.EXPENSE));
+            heading.add(seeAll, BorderLayout.EAST);
+        }
+        card.add(heading, BorderLayout.NORTH);
         card.add(holder, BorderLayout.CENTER);
         return card;
     }

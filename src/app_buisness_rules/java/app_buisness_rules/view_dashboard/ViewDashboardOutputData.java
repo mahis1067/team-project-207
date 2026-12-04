@@ -10,16 +10,25 @@ import java.util.List;
  * @param netBalance owedToYou minus youOwe
  * @param balances how much each friend and the user owe each other
  * @param recentExpenses the user's latest expenses, newest first
+ * @param expensesToPay confirmed expenses the user owes, newest first
  */
 public record ViewDashboardOutputData(double youOwe,
                                       double owedToYou,
                                       double netBalance,
                                       List<FriendBalance> balances,
-                                      List<RecentExpense> recentExpenses) {
+                                      List<RecentExpense> recentExpenses,
+                                      List<RecentExpense> expensesToPay) {
+
+    public ViewDashboardOutputData(double youOwe, double owedToYou, double netBalance,
+                                   List<FriendBalance> balances,
+                                   List<RecentExpense> recentExpenses) {
+        this(youOwe, owedToYou, netBalance, balances, recentExpenses, List.of());
+    }
 
     /** Stores copies of the lists so they can't be changed later. */
     public ViewDashboardOutputData {
         balances = List.copyOf(balances);
         recentExpenses = List.copyOf(recentExpenses);
+        expensesToPay = List.copyOf(expensesToPay);
     }
 }

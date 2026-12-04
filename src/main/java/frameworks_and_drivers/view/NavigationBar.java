@@ -50,11 +50,16 @@ class NavigationBar extends JPanel {
 
         addItem("Dashboard", ViewNames.DASHBOARD);
         addItem("Friends", ViewNames.FRIENDS);
-        addItem("Add expense", ViewNames.EXPENSE);
+        addItem("Expenses", ViewNames.EXPENSE);
+        addItem("Add expense", ViewNames.EXPENSE, true);
         addItem("Notifications", ViewNames.NOTIFICATIONS);
     }
 
     private void addItem(String text, String viewName) {
+        addItem(text, viewName, false);
+    }
+
+    private void addItem(String text, String viewName, boolean addExpense) {
         JButton item = new JButton(text);
         item.setHorizontalAlignment(SwingConstants.LEFT);
         item.setFocusPainted(false);
@@ -62,7 +67,7 @@ class NavigationBar extends JPanel {
         item.setBorder(BorderFactory.createEmptyBorder(
                 Theme.GAP, Theme.GAP, Theme.GAP, Theme.GAP));
         item.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        if (viewName.equals(activeView)) {
+        if (!addExpense && viewName.equals(activeView)) {
             item.setFont(Theme.BODY.deriveFont(Font.BOLD));
             item.setBackground(Theme.BLUE_LIGHT);
             item.setForeground(Theme.BLUE);
@@ -74,8 +79,10 @@ class NavigationBar extends JPanel {
         item.setAlignmentX(LEFT_ALIGNMENT);
         item.setMaximumSize(new Dimension(
                 Integer.MAX_VALUE, item.getPreferredSize().height));
-        item.addActionListener(e ->
-                viewManagerModel.setActiveView(viewName));
+        item.addActionListener(e -> {
+            if (addExpense) viewManagerModel.requestAddExpense();
+            else viewManagerModel.setActiveView(viewName);
+        });
         add(item);
     }
 }

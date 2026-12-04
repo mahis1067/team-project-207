@@ -45,10 +45,13 @@ public class LoadFriendsInteractor implements LoadFriendsInputBoundary {
     }
     List<UUID> friendIds = new ArrayList<>();
     List<String> friendNames = new ArrayList<>();
+    List<String> friendDisplayNames = new ArrayList<>();
     for (User friend : friends) {
       friendIds.add(friend.getUserId());
       friendNames.add(friend.getUsername());
+      friendDisplayNames.add(friend.getFullName());
     }
-    presenter.prepareSuccessView(new LoadFriendsOutputData(friendIds, friendNames));
+    presenter.prepareSuccessView(
+        new LoadFriendsOutputData(friendIds, friendNames, friendDisplayNames));
   }
 }

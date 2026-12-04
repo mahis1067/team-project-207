@@ -31,7 +31,14 @@ public class SupabaseNotificationDao {
       String payload,
       UUID receiverId,
       boolean read,
-      Instant createdAt) {}
+      Instant createdAt,
+      String senderDisplayName) {
+    public NotificationRow(
+        UUID id, UUID senderId, String type, String payload, UUID receiverId,
+        boolean read, Instant createdAt) {
+      this(id, senderId, type, payload, receiverId, read, createdAt, null);
+    }
+  }
 
   /**
    * Sends a notification to another user.
@@ -66,10 +73,12 @@ public class SupabaseNotificationDao {
    */
   public List<NotificationRow> getUnread(UUID receiverId) throws SQLException {
     String sql =
-        "select id, sender_id, receiver_id, type, "
-            + "payload::text as payload, is_read, created_at "
-            + "from notifications "
-            + "where receiver_id = ? and is_read = false "
+        "select n.id, n.sender_id, n.receiver_id, n.type, "
+            + "n.payload::text as payload, n.is_read, n.created_at, "
+            + "nullif(trim(concat_ws(' ', u.first_name, u.last_name)), '') "
+            + "as sender_display_name "
+            + "from notifications n left join users u on u.id = n.sender_id "
+            + "where n.receiver_id = ? and n.is_read = false "
             + "order by created_at, id";
     List<NotificationRow> rows = new ArrayList<>();
     try (Connection c = source.getConnection();
@@ -85,7 +94,8 @@ public class SupabaseNotificationDao {
                   rs.getString("payload"),
                   rs.getObject("receiver_id", UUID.class),
                   rs.getBoolean("is_read"),
-                  rs.getTimestamp("created_at").toInstant()));
+                  rs.getTimestamp("created_at").toInstant(),
+                  rs.getString("sender_display_name")));
         }
       }
     }
