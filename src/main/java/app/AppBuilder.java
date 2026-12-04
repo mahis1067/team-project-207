@@ -1,10 +1,10 @@
 package app;
 
-import app_buisness_rules.individual_expenses.AddIndExpenseInteractor;
-import app_buisness_rules.individual_expenses.RemoveIndExpenseInteractor;
-import app_buisness_rules.friend_requests.AcceptFriendRequestInteractor;
-import app_buisness_rules.friend_requests.DenyFriendRequestInteractor;
-import app_buisness_rules.friend_requests.SendFriendRequestInteractor;
+import app_business_rules.individual_expenses.AddIndExpenseInteractor;
+import app_business_rules.individual_expenses.RemoveIndExpenseInteractor;
+import app_business_rules.friend_requests.AcceptFriendRequestInteractor;
+import app_business_rules.friend_requests.DenyFriendRequestInteractor;
+import app_business_rules.friend_requests.SendFriendRequestInteractor;
 import app_business_rules.PasswordHasher;
 import app_business_rules.load_friends.LoadFriendsInteractor;
 import app_business_rules.login.LoginInteractor;
@@ -70,7 +70,7 @@ import superbase.SupabaseNotificationDao;
 import superbase.SupabaseNotificationEventGateway;
 import superbase.SupabaseSendFriendRequestDataAccess;
 import superbase.SupabaseUserDao;
-import app_buisness_rules.view_dashboard.ViewDashboardInteractor;
+import app_business_rules.view_dashboard.ViewDashboardInteractor;
 import interface_adapters.view_dashboard.ViewDashboardController;
 import interface_adapters.view_dashboard.ViewDashboardPresenter;
 import interface_adapters.view_dashboard.ViewDashboardViewModel;
