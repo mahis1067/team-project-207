@@ -145,4 +145,64 @@ public class SupabaseExpenseDao {
       return statement.executeUpdate() == 1;
     }
   }
+
+  public boolean confirm(UUID notificationId, UUID participantId) throws SQLException {
+    return applyAction(notificationId, participantId, "pending", false);
+  }
+
+  public boolean deny(UUID notificationId, UUID participantId) throws SQLException {
+    return applyAction(notificationId, participantId, "pending", true);
+  }
+
+  public boolean pay(UUID notificationId, UUID participantId) throws SQLException {
+    return applyAction(notificationId, participantId, "confirmed", true);
+  }
+
+  private boolean applyAction(
+      UUID notificationId, UUID participantId, String expectedStatus, boolean remove)
+      throws SQLException {
+    String actionSql = remove
+        ? "delete from expenses e using notifications n where n.id = ? "
+            + "and n.receiver_id = ? and n.type = 'NEW_EXPENSE_ADDED' and n.is_read = false "
+            + "and e.id = (n.payload->>'expenseId')::uuid and e.paid_by = n.sender_id "
+            + "and e.other_participant_id = n.receiver_id and e.status = ?"
+        : "update expenses e set status = 'confirmed' from notifications n where n.id = ? "
+            + "and n.receiver_id = ? and n.type = 'NEW_EXPENSE_ADDED' and n.is_read = false "
+            + "and e.id = (n.payload->>'expenseId')::uuid and e.paid_by = n.sender_id "
+            + "and e.other_participant_id = n.receiver_id and e.status = ?";
+    try (Connection connection = source.getConnection()) {
+      connection.setAutoCommit(false);
+      try (PreparedStatement action = connection.prepareStatement(actionSql)) {
+        action.setObject(1, notificationId);
+        action.setObject(2, participantId);
+        action.setString(3, expectedStatus);
+        if (action.executeUpdate() != 1) {
+          connection.rollback();
+          return false;
+        }
+        String notificationSql = remove
+            ? "update notifications set is_read = true where id = ? and receiver_id = ?"
+            : "update notifications set payload = jsonb_set(payload, "
+                + "'{expenseStatus}', '\"confirmed\"'::jsonb, true) "
+                + "where id = ? and receiver_id = ?";
+        try (PreparedStatement notification = connection.prepareStatement(notificationSql)) {
+          notification.setObject(1, notificationId);
+          notification.setObject(2, participantId);
+          if (notification.executeUpdate() != 1) {
+            connection.rollback();
+            return false;
+          }
+        }
+        connection.commit();
+        return true;
+      } catch (SQLException exception) {
+        try {
+          connection.rollback();
+        } catch (SQLException rollbackFailure) {
+          exception.addSuppressed(rollbackFailure);
+        }
+        throw exception;
+      }
+    }
+  }
 }

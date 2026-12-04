@@ -15,6 +15,7 @@ public class NotifExpensePaid extends Notification {
   private final UUID expenseId;
   private final String expenseName;
   private final double amount;
+  private CurrencyType senderCurrency = CurrencyType.USD;
 
   /**
    * Creates a expense paid notification.
@@ -44,6 +45,13 @@ public class NotifExpensePaid extends Notification {
     this.expenseId = expenseId;
     this.expenseName = expenseName;
     this.amount = amount;
+  }
+
+  public NotifExpensePaid(UUID id, UUID senderId, UUID receiverId, boolean read,
+      Instant createdAt, String senderUsername, UUID expenseId, String expenseName,
+      double amount, CurrencyType senderCurrency) {
+    this(id, senderId, receiverId, read, createdAt, senderUsername, expenseId, expenseName, amount);
+    this.senderCurrency = senderCurrency;
   }
 
   /**
@@ -100,6 +108,14 @@ public class NotifExpensePaid extends Notification {
         expenseName,
         currencyType.formatAmount(
             ExpenseFactory.convertAmount(amount, CurrencyType.USD, currencyType)));
+  }
+
+  public String getDualCurrencyMessage(CurrencyType recipientCurrency) {
+    String amount = senderCurrency.formatAmount(
+        ExpenseFactory.convertAmount(this.amount, CurrencyType.USD, senderCurrency));
+    if (senderCurrency != recipientCurrency) amount += " / " + recipientCurrency.formatAmount(
+        ExpenseFactory.convertAmount(this.amount, CurrencyType.USD, recipientCurrency));
+    return String.format("%s paid the expense: %s (%s).", senderUsername, expenseName, amount);
   }
 
   /**

@@ -2,6 +2,7 @@ package superbase;
 
 import app_buisness_rules.view_dashboard.ViewDashboardDataAccessInterface;
 import entities.expenses.Expense;
+import entities.users.CurrencyType;
 import entities.users.User;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -27,8 +28,10 @@ public final class SupabaseViewDashboardDataAccess
             + "e.amount, e.created_at, e.status, "
             + "e.paid_by, p.username as payer_username, "
             + "p.first_name as payer_first, p.last_name as payer_last, "
+            + "p.currency as payer_currency, "
             + "e.other_participant_id, o.username as other_username, "
-            + "o.first_name as other_first, o.last_name as other_last "
+            + "o.first_name as other_first, o.last_name as other_last, "
+            + "o.currency as other_currency "
             + "from expenses e "
             + "join users p on p.id = e.paid_by "
             + "join users o on o.id = e.other_participant_id "
@@ -71,12 +74,12 @@ public final class SupabaseViewDashboardDataAccess
                 row.getObject("paid_by", UUID.class),
                 row.getString("payer_username"), null,
                 row.getString("payer_first"), row.getString("payer_last"),
-                new ArrayList<>());
+                new ArrayList<>(), CurrencyType.fromCode(row.getString("payer_currency")));
         User other = new User(
                 row.getObject("other_participant_id", UUID.class),
                 row.getString("other_username"), null,
                 row.getString("other_first"), row.getString("other_last"),
-                new ArrayList<>());
+                new ArrayList<>(), CurrencyType.fromCode(row.getString("other_currency")));
 
         LocalDateTime created = null;
         OffsetDateTime createdAt =

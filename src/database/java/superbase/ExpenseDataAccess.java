@@ -9,9 +9,11 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
 
-/** Adapts the expense database to the three individual expense use cases. */
+/** Adapts the expense database to creation, maintenance, and response actions. */
 public class ExpenseDataAccess implements AddIndExpenseDataAccessInterface,
         RemoveIndExpenseDataAccessInterface, UpdateIndExpenseDataAccessInterface {
+
+  public enum Action { CONFIRM, DENY, PAY }
 
   private final SupabaseExpenseDao expenseDao;
 
@@ -60,6 +62,19 @@ public class ExpenseDataAccess implements AddIndExpenseDataAccessInterface,
       return expenseDao.update(expenseId, requesterId, description, amount);
     } catch (SQLException exception) {
       throw new IllegalStateException("Unable to update the expense.", exception);
+    }
+  }
+
+  public void applyExpenseAction(UUID notificationId, UUID participantId, Action action) {
+    try {
+      boolean updated = switch (action) {
+        case CONFIRM -> expenseDao.confirm(notificationId, participantId);
+        case DENY -> expenseDao.deny(notificationId, participantId);
+        case PAY -> expenseDao.pay(notificationId, participantId);
+      };
+      if (!updated) throw new IllegalStateException("Expense is not eligible for this action.");
+    } catch (SQLException exception) {
+      throw new IllegalStateException("Unable to apply the expense action.", exception);
     }
   }
 }

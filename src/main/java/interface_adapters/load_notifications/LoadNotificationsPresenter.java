@@ -3,6 +3,8 @@ package interface_adapters.load_notifications;
 import app_business_rules.load_notifications.LoadNotificationsOutputBoundary;
 import app_business_rules.load_notifications.LoadNotificationsOutputData;
 import entities.notifications.Notification;
+import entities.notifications.NotifNewExpenseAdded;
+import entities.notifications.NotifExpensePaid;
 import entities.users.CurrencyType;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,14 +43,24 @@ public final class LoadNotificationsPresenter implements LoadNotificationsOutput
     List<NotificationItem> items = new ArrayList<>();
 
     for (Notification notification : outputData.getNotifications()) {
-      items.add(
-          new NotificationItem(
-              notification.getId(),
-              notification.getSenderId(),
-              notification.getType(),
-              notification.getMessage(
-                  Objects.requireNonNull(currencySupplier.get(), "display currency")),
-              notification.getCreatedAt()));
+      var currency = Objects.requireNonNull(currencySupplier.get(), "display currency");
+      String message = notification.getMessage(currency);
+      if (notification instanceof NotifNewExpenseAdded expense) {
+        message = expense.getDualCurrencyMessage(currency);
+        items.add(new NotificationItem(
+            notification.getId(), notification.getSenderId(), notification.getType(),
+            message, notification.getCreatedAt(), expense.getExpenseId(),
+            expense.getExpenseName(), expense.getAmount(), expense.getSenderCurrency(),
+            expense.getExpenseStatus()));
+      } else if (notification instanceof NotifExpensePaid expense) {
+        items.add(new NotificationItem(
+            notification.getId(), notification.getSenderId(), notification.getType(),
+            expense.getDualCurrencyMessage(currency), notification.getCreatedAt()));
+      } else {
+        items.add(new NotificationItem(
+            notification.getId(), notification.getSenderId(), notification.getType(),
+            message, notification.getCreatedAt()));
+      }
     }
 
     viewModel.setSuccess(outputData.getReceiverId(), items);

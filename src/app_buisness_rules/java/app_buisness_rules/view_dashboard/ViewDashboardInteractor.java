@@ -96,9 +96,15 @@ public final class ViewDashboardInteractor
                 .sorted(Comparator.comparing(Expense::getDateCreated,
                         Comparator.nullsLast(Comparator.reverseOrder())))
                 .limit(RECENT_LIMIT)
-                .map(expense -> new RecentExpense(expense.getDescription(),
-                        nameOf(expense.getPayer(), me),
-                        expense.getAmount(), expense.getDateCreated()))
+                .map(expense -> {
+                    User payer = expense.getPayer();
+                    User other = expense.getParticipants().stream()
+                            .filter(person -> !person.getUserId().equals(payer.getUserId()))
+                            .findFirst().orElse(payer);
+                    return new RecentExpense(expense.getDescription(),
+                            nameOf(payer, me), expense.getAmount(), expense.getDateCreated(),
+                            payer.getCurrencyType(), other.getCurrencyType());
+                })
                 .toList();
 
         presenter.prepareSuccessView(new ViewDashboardOutputData(

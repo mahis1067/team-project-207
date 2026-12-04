@@ -15,6 +15,8 @@ public class NotifNewExpenseAdded extends Notification {
   private final UUID expenseId;
   private final String expenseName;
   private final double amount;
+  private final CurrencyType senderCurrency;
+  private final String expenseStatus;
 
   /**
    * Creates a new expense notification.
@@ -39,11 +41,29 @@ public class NotifNewExpenseAdded extends Notification {
       UUID expenseId,
       String expenseName,
       double amount) {
+    this(id, senderId, receiverId, read, createdAt, senderUsername, expenseId,
+        expenseName, amount, CurrencyType.USD, "pending");
+  }
+
+  public NotifNewExpenseAdded(
+      UUID id,
+      UUID senderId,
+      UUID receiverId,
+      boolean read,
+      Instant createdAt,
+      String senderUsername,
+      UUID expenseId,
+      String expenseName,
+      double amount,
+      CurrencyType senderCurrency,
+      String expenseStatus) {
     super(id, senderId, receiverId, read, createdAt);
     this.senderUsername = senderUsername;
     this.expenseId = expenseId;
     this.expenseName = expenseName;
     this.amount = amount;
+    this.senderCurrency = senderCurrency;
+    this.expenseStatus = expenseStatus;
   }
 
   /**
@@ -82,6 +102,14 @@ public class NotifNewExpenseAdded extends Notification {
     return amount;
   }
 
+  public CurrencyType getSenderCurrency() {
+    return senderCurrency;
+  }
+
+  public String getExpenseStatus() {
+    return expenseStatus;
+  }
+
   @Override
   public NotificationType getType() {
     return NotificationType.NEW_EXPENSE_ADDED;
@@ -100,6 +128,18 @@ public class NotifNewExpenseAdded extends Notification {
         expenseName,
         currencyType.formatAmount(
             ExpenseFactory.convertAmount(amount, CurrencyType.USD, currencyType)));
+  }
+
+  public String getDualCurrencyMessage(CurrencyType recipientCurrency) {
+    String amountText =
+        senderCurrency.formatAmount(
+            ExpenseFactory.convertAmount(amount, CurrencyType.USD, senderCurrency));
+    if (senderCurrency != recipientCurrency) {
+      amountText += " / " + recipientCurrency.formatAmount(
+          ExpenseFactory.convertAmount(amount, CurrencyType.USD, recipientCurrency));
+    }
+    return String.format(
+        "%s added an expense: %s (%s).", senderUsername, expenseName, amountText);
   }
 
   /**

@@ -1,6 +1,7 @@
 package interface_adapters.load_notifications;
 
 import entities.notifications.NotificationType;
+import entities.users.CurrencyType;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -15,7 +16,9 @@ import java.util.UUID;
  * @param createdAt the creation time
  */
 public record NotificationItem(
-    UUID id, UUID senderId, NotificationType type, String message, Instant createdAt) {
+    UUID id, UUID senderId, NotificationType type, String message, Instant createdAt,
+    UUID expenseId, String expenseName, double amount, CurrencyType senderCurrency,
+    String expenseStatus) {
 
   /** Validates the required presentation fields. */
   public NotificationItem {
@@ -23,5 +26,10 @@ public record NotificationItem(
     Objects.requireNonNull(type);
     Objects.requireNonNull(message);
     Objects.requireNonNull(createdAt);
+  }
+
+  public NotificationItem(
+      UUID id, UUID senderId, NotificationType type, String message, Instant createdAt) {
+    this(id, senderId, type, message, createdAt, null, null, 0, null, null);
   }
 }

@@ -2,6 +2,7 @@ package superbase;
 
 import app_buisness_rules.notifications.NotificationEventGateway;
 import entities.expenses.Expense;
+import entities.users.CurrencyType;
 import entities.users.User;
 import java.sql.SQLException;
 import java.util.List;
@@ -107,9 +108,65 @@ public class SupabaseNotificationEventGateway implements NotificationEventGatewa
             + jsonString(payerId.toString())
             + ",\"otherParticipantId\":"
             + jsonString(receiverId.toString())
+            + ",\"senderCurrency\":"
+            + jsonString(expense.getPayer().getCurrencyType().getCode())
+            + ",\"expenseStatus\":\"pending\""
             + "}";
 
     publish(payerId, receiverId, "NEW_EXPENSE_ADDED", payload);
+  }
+
+  public void expenseConfirmed(
+      UUID senderId, UUID receiverId, UUID expenseId, String expenseName) {
+    publishExpenseAction(senderId, receiverId, expenseId, expenseName, null, null,
+        "EXPENSE_CONFIRMED");
+  }
+
+  public void expenseDenied(
+      UUID senderId, UUID receiverId, UUID expenseId, String expenseName) {
+    publishExpenseAction(senderId, receiverId, expenseId, expenseName, null, null,
+        "EXPENSE_DENIED");
+  }
+
+  public void expensePaid(
+      UUID senderId, UUID receiverId, UUID expenseId, String expenseName, double amount,
+      CurrencyType senderCurrency) {
+    if (!Double.isFinite(amount) || amount <= 0 || senderCurrency == null) {
+      throw new IllegalArgumentException("Invalid paid expense notification data.");
+    }
+    publishExpenseAction(senderId, receiverId, expenseId, expenseName, amount, senderCurrency,
+        "EXPENSE_PAID");
+  }
+
+  private void publishExpenseAction(
+      UUID senderId, UUID receiverId, UUID expenseId, String expenseName, Double amount,
+      CurrencyType senderCurrency, String type) {
+    validateUsers(senderId, receiverId);
+    if (expenseId == null || expenseName == null || expenseName.isBlank()) {
+      throw new IllegalArgumentException("Expense notification details are required.");
+    }
+    publish(senderId, receiverId, type,
+        expenseActionPayload(senderId, expenseId, expenseName, amount, senderCurrency));
+  }
+
+  private String expenseActionPayload(
+      UUID senderId, UUID expenseId, String expenseName, Double amount,
+      CurrencyType senderCurrency) {
+    try {
+      String username = usernameLookup.findUsername(senderId)
+          .filter(value -> !value.isBlank())
+          .orElseThrow(() -> new IllegalStateException("Notification sender username not found."));
+      String payload = "{\"senderUsername\":" + jsonString(username)
+          + ",\"expenseId\":" + jsonString(expenseId.toString())
+          + ",\"expenseName\":" + jsonString(expenseName);
+      if (amount != null) {
+        payload += ",\"amount\":" + Double.toString(amount)
+            + ",\"senderCurrency\":" + jsonString(senderCurrency.getCode());
+      }
+      return payload + "}";
+    } catch (SQLException exception) {
+      throw new IllegalStateException("Unable to resolve notification sender username.", exception);
+    }
   }
 
   private String friendRequestPayload(UUID senderId) {

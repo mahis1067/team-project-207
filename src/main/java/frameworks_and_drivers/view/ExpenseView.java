@@ -10,6 +10,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.UUID;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -49,7 +51,21 @@ public class ExpenseView extends JPanel {
     private final JComboBox<String> categoryBox = styledBox(CATEGORIES);
     /** Friends sharing the expense with the payer. */
     private final DefaultListModel<String> friendListModel = new DefaultListModel<>();
-    private final JList<String> splitWithList = new JList<>(friendListModel);
+    private final JList<String> splitWithList = new JList<>(friendListModel) {
+        @Override
+        protected void processMouseEvent(MouseEvent event) {
+            if (event.getID() == MouseEvent.MOUSE_PRESSED) {
+                requestFocusInWindow();
+                int index = locationToIndex(event.getPoint());
+                if (index >= 0 && getCellBounds(index, index).contains(event.getPoint())) {
+                    if (isSelectedIndex(index)) removeSelectionInterval(index, index);
+                    else addSelectionInterval(index, index);
+                }
+                return;
+            }
+            super.processMouseEvent(event);
+        }
+    };
     /** Shows feedback after a button is clicked. */
     private final JLabel statusLabel =
             Theme.label(" ", Theme.SMALL, Theme.MUTED);
@@ -74,6 +90,8 @@ public class ExpenseView extends JPanel {
         this.addExpenseViewModel = addExpenseViewModel;
         this.loadFriendsViewModel = loadFriendsViewModel;
         splitWithList.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        splitWithList.setCellRenderer(
+                (list, value, index, selected, focused) -> new JCheckBox(value, selected));
         splitWithList.setVisibleRowCount(4);
         splitWithList.setFont(Theme.BODY);
         splitWithList.setBackground(Theme.WHITE);

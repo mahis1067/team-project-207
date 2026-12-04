@@ -1,5 +1,7 @@
 package interface_adapters.view_dashboard;
 
+import entities.expenses.ExpenseFactory;
+import entities.users.CurrencyType;
 import app_buisness_rules.view_dashboard.FriendBalance;
 import app_buisness_rules.view_dashboard.RecentExpense;
 import app_buisness_rules.view_dashboard.ViewDashboardOutputBoundary;
@@ -48,7 +50,7 @@ public final class ViewDashboardPresenter
                 date = " \u00B7 " + expense.date().format(DATE);
             }
             recent.add(expense.description() + " \u00B7 "
-                    + money(expense.amount()) + " \u00B7 paid by "
+                    + recentMoney(expense) + " \u00B7 paid by "
                     + expense.paidBy() + date);
         }
 
@@ -67,6 +69,21 @@ public final class ViewDashboardPresenter
 
     private static String money(double amount) {
         return String.format(Locale.CANADA, "$%.2f", amount);
+    }
+
+    private static String recentMoney(RecentExpense expense) {
+        CurrencyType payerCurrency = expense.payerCurrency();
+        if (payerCurrency == CurrencyType.USD && expense.otherCurrency() == CurrencyType.USD) {
+            return money(expense.amount());
+        }
+        String amount = payerCurrency.formatAmount(
+                ExpenseFactory.convertAmount(expense.amount(), CurrencyType.USD, payerCurrency));
+        if (payerCurrency != expense.otherCurrency()) {
+            amount += " / " + expense.otherCurrency().formatAmount(
+                    ExpenseFactory.convertAmount(
+                            expense.amount(), CurrencyType.USD, expense.otherCurrency()));
+        }
+        return amount;
     }
 
     private static String signedMoney(double amount) {

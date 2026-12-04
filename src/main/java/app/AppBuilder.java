@@ -315,6 +315,8 @@ public class AppBuilder {
    */
   public AppBuilder addExpenseUseCases() {
     PostgresDataSource source = new PostgresDataSource();
+    ExpenseDataAccess expenseDataAccess = new ExpenseDataAccess(source);
+    SupabaseNotificationEventGateway events = new SupabaseNotificationEventGateway(source);
 
     LoadFriendsController loadFriendsController =
         new LoadFriendsController(
@@ -328,10 +330,26 @@ public class AppBuilder {
     expenseView.setAddExpenseController(
         new AddIndExpenseController(
             new AddIndExpenseInteractor(
-                new ExpenseDataAccess(source),
+                expenseDataAccess,
                 sessionState,
                 new AddIndExpensePresenter(addExpenseViewModel),
-                new SupabaseNotificationEventGateway(source))));
+                events)));
+    notificationsView.setExpenseActions((item, userId) -> {
+          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.CONFIRM);
+          events.expenseConfirmed(
+              userId, item.senderId(), item.expenseId(), item.expenseName());
+        },
+        (item, userId) -> {
+          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.DENY);
+          events.expenseDenied(
+              userId, item.senderId(), item.expenseId(), item.expenseName());
+        },
+        (item, userId) -> {
+          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.PAY);
+          events.expensePaid(
+              userId, item.senderId(), item.expenseId(), item.expenseName(),
+              item.amount(), loginViewModel.getCurrencyType());
+        });
     return this;
   }
 

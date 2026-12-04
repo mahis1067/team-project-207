@@ -1,5 +1,6 @@
 package entities.notifications;
 
+import entities.users.CurrencyType;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -50,7 +51,9 @@ public final class NotificationFactory {
           id, senderId, receiverId, read, createdAt, senderUsername,
           getExpenseId(payload),
           getText(payload, Notification.EXPENSE_NAME_KEY),
-          getAmount(payload));
+          getAmount(payload),
+          getCurrency(payload, CurrencyType.USD),
+          payload.getOrDefault("expenseStatus", "pending").toString());
       case EXPENSE_CONFIRMED -> new NotifExpenseConfirmed(
           id, senderId, receiverId, read, createdAt, senderUsername,
           getExpenseId(payload),
@@ -63,7 +66,8 @@ public final class NotificationFactory {
           id, senderId, receiverId, read, createdAt, senderUsername,
           getExpenseId(payload),
           getText(payload, Notification.EXPENSE_NAME_KEY),
-          getAmount(payload));
+          getAmount(payload),
+          getCurrency(payload, CurrencyType.USD));
     };
   }
 
@@ -83,5 +87,10 @@ public final class NotificationFactory {
   private static double getAmount(Map<String, Object> payload) {
     String text = getText(payload, Notification.AMOUNT_KEY);
     return Double.parseDouble(text);
+  }
+
+  private static CurrencyType getCurrency(Map<String, Object> payload, CurrencyType fallback) {
+    Object value = payload.get("senderCurrency");
+    return value == null ? fallback : CurrencyType.fromCode(value.toString());
   }
 }

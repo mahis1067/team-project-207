@@ -15,6 +15,7 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -62,6 +63,9 @@ public class NotificationsView extends JPanel {
   private AcceptFriendRequestViewModel acceptViewModel;
   private DenyFriendRequestController denyController;
   private DenyFriendRequestViewModel denyViewModel;
+  private BiConsumer<NotificationItem, UUID> confirmExpenseAction;
+  private BiConsumer<NotificationItem, UUID> denyExpenseAction;
+  private BiConsumer<NotificationItem, UUID> payExpenseAction;
   private Runnable refreshAction = () -> {};
 
   /**
@@ -125,6 +129,15 @@ public class NotificationsView extends JPanel {
 
   public void setRefreshAction(Runnable action) {
     refreshAction = action == null ? () -> {} : action;
+  }
+
+  public void setExpenseActions(
+      BiConsumer<NotificationItem, UUID> confirm,
+      BiConsumer<NotificationItem, UUID> deny,
+      BiConsumer<NotificationItem, UUID> pay) {
+    confirmExpenseAction = confirm;
+    denyExpenseAction = deny;
+    payExpenseAction = pay;
   }
 
   /**
@@ -256,8 +269,7 @@ public class NotificationsView extends JPanel {
     for (NotificationItem item : notifications) {
       switch (item.type()) {
         case NEW_FRIEND_REQUEST -> addFriendRequest(item);
-        case NEW_EXPENSE_ADDED -> addNotificationMessage(
-            item.message(), "View expenses", ViewNames.EXPENSE);
+        case NEW_EXPENSE_ADDED -> addExpenseNotification(item);
         case FRIEND_REQUEST_DENIED,
             EXPENSE_CONFIRMED,
             EXPENSE_DENIED,
@@ -292,8 +304,56 @@ public class NotificationsView extends JPanel {
       addCard(earlierCards, card);
       earlierLabel.setVisible(true);
     }
-
     emptyLabel.setVisible(false);
+  }
+
+  private void addExpenseNotification(NotificationItem item) {
+    JPanel card = Theme.card();
+    card.setLayout(new BorderLayout(Theme.PAD, 0));
+    JLabel message = Theme.label("", Theme.BODY, Theme.TEXT);
+    message.putClientProperty("html.disable", Boolean.TRUE);
+    message.setText(item.message());
+    card.add(message, BorderLayout.CENTER);
+
+    boolean confirmed = "confirmed".equalsIgnoreCase(item.expenseStatus());
+    JPanel buttons = new JPanel(new GridLayout(1, confirmed ? 1 : 2, Theme.GAP, 0));
+    buttons.setOpaque(false);
+    if (confirmed) {
+      JButton paid = Theme.primaryButton("Mark paid");
+      paid.addActionListener(event -> answerExpense(item, payExpenseAction));
+      buttons.add(paid);
+    } else {
+      JButton confirm = Theme.primaryButton("Confirm");
+      JButton deny = Theme.secondaryButton("Deny");
+      confirm.addActionListener(event -> answerExpense(item, confirmExpenseAction));
+      deny.addActionListener(event -> answerExpense(item, denyExpenseAction));
+      buttons.add(confirm);
+      buttons.add(deny);
+    }
+    card.add(buttons, BorderLayout.EAST);
+    addCard(actionCards, card);
+    pendingCount++;
+    emptyLabel.setVisible(false);
+  }
+
+  private void answerExpense(
+      NotificationItem item, BiConsumer<NotificationItem, UUID> action) {
+    UUID userId = currentUserIdSupplier.get();
+    if (userId == null || item.expenseId() == null) {
+      showActionError("Unable to identify this expense.");
+      return;
+    }
+    if (action == null) {
+      showActionError("Expense actions are not available.");
+      return;
+    }
+    try {
+      action.accept(item, userId);
+      refreshAction.run();
+    } catch (RuntimeException exception) {
+      showActionError(exception.getMessage() == null
+          ? "Unable to update the expense." : exception.getMessage());
+    }
   }
 
   private void addFriendRequest(NotificationItem item) {

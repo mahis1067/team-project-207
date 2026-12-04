@@ -120,7 +120,7 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
         }
         long shareCents = centsPerFriend + (i < remainingCents ? 1 : 0);
         double shareAmount = BigDecimal.valueOf(shareCents, 2).doubleValue();
-        expenses.add(
+        Expense expense =
             ExpenseFactory.create(
                 new ExpenseDetails(
                     UUID.randomUUID(),
@@ -130,11 +130,23 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
                     payer,
                     List.of(payer, otherParticipant),
                     dateCreated,
-                    "pending")));
+                    "pending"));
+        if (expense.getAmount() <= 0) {
+          presenter.prepareFailView(
+              "The share is too small to represent in USD; increase the amount and try again.");
+          return;
+        }
+        expenses.add(expense);
       }
       dataAccess.saveExpenses(expenses);
     } catch (IllegalStateException exception) {
-      presenter.prepareFailView("Unable to save the expense.");
+      java.util.logging.Logger.getLogger(AddIndExpenseInteractor.class.getName())
+          .log(java.util.logging.Level.SEVERE, "Expense creation failed.", exception);
+      String errorMessage = exception.getMessage();
+      presenter.prepareFailView(
+          errorMessage != null && errorMessage.contains("EXCHANGERATE_API_KEY")
+              ? errorMessage
+              : "Unable to save the expense.");
       return;
     }
     if (notifications != null) {
