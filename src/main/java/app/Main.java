@@ -26,6 +26,7 @@ public final class Main {
                   .addNotificationsView()
                   .addAuthUseCases()
                   .addNotificationUseCases()
+                  .addViewDashboardUseCase()
                   .addFriendRequestUseCases()
                   .addExpenseUseCases()
                   .build();

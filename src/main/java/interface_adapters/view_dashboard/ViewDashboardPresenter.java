@@ -1,0 +1,78 @@
+package interface_adapters.view_dashboard;
+
+import app_buisness_rules.view_dashboard.FriendBalance;
+import app_buisness_rules.view_dashboard.RecentExpense;
+import app_buisness_rules.view_dashboard.ViewDashboardOutputBoundary;
+import app_buisness_rules.view_dashboard.ViewDashboardOutputData;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Turns the dashboard numbers into text for the screen. */
+public final class ViewDashboardPresenter
+        implements ViewDashboardOutputBoundary {
+    /** Date format used in the recent expenses list, e.g. 28/11/26. */
+    private static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd/MM/yy");
+
+    /** Receives the formatted text. */
+    private final ViewDashboardViewModel viewModel;
+
+    /**
+     * Creates the presenter.
+     *
+     * @param viewModel receives the formatted text
+     */
+    public ViewDashboardPresenter(ViewDashboardViewModel viewModel) {
+        this.viewModel = viewModel;
+    }
+
+    @Override
+    public void prepareSuccessView(ViewDashboardOutputData output) {
+        List<String> balances = new ArrayList<>();
+        for (FriendBalance balance : output.balances()) {
+            if (balance.amount() > 0) {
+                balances.add(balance.name() + " owes you "
+                        + money(balance.amount()));
+            } else {
+                balances.add("You owe " + balance.name() + " "
+                        + money(-balance.amount()));
+            }
+        }
+
+        List<String> recent = new ArrayList<>();
+        for (RecentExpense expense : output.recentExpenses()) {
+            String date = "";
+            if (expense.date() != null) {
+                date = " \u00B7 " + expense.date().format(DATE);
+            }
+            recent.add(expense.description() + " \u00B7 "
+                    + money(expense.amount()) + " \u00B7 paid by "
+                    + expense.paidBy() + date);
+        }
+
+        viewModel.setDashboard(
+                money(output.youOwe()),
+                money(output.owedToYou()),
+                signedMoney(output.netBalance()),
+                balances,
+                recent);
+    }
+
+    @Override
+    public void prepareFailView(String error) {
+        viewModel.setError(error);
+    }
+
+    private static String money(double amount) {
+        return String.format(Locale.CANADA, "$%.2f", amount);
+    }
+
+    private static String signedMoney(double amount) {
+        if (amount < 0) {
+            return "-" + money(-amount);
+        }
+        return money(amount);
+    }
+}
