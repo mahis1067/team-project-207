@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 /** Represents a friendship or friend request between two users. */
 public class Friendship {
-
   private User requestedBy;
   private User sentTo;
   private FriendshipStatus status;

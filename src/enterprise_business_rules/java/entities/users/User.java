@@ -17,6 +17,7 @@ public class User {
 
   /**
    * Creates a user with the given profile and friendship information.
+   * Currency type unspecified
    *
    * @param userId the unique identifier of the user
    * @param username the username

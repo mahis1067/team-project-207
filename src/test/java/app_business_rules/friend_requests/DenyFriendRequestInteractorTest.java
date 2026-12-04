@@ -3,6 +3,7 @@ package app_business_rules.friend_requests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import entities.notifications.NotifFriendRequestDenied;
 import entities.users.Friendship;
 import entities.users.FriendshipStatus;
 import entities.users.User;
@@ -22,7 +23,7 @@ class DenyFriendRequestInteractorTest {
     UUID requesterId = UUID.randomUUID();
     dataAccess.friendship = pendingFriendship(userId, requesterId);
 
-    interactor.execute(new DenyFriendRequestInputData(userId, requesterId));
+    interactor.execute(new DenyFriendRequestInputData(null, userId, requesterId));
 
     assertEquals(userId, dataAccess.deletedUserId);
     assertEquals(requesterId, dataAccess.deletedRequesterId);
