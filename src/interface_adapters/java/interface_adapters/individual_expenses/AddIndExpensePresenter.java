@@ -1,7 +1,7 @@
 package interface_adapters.individual_expenses;
 
-import app_buisness_rules.individual_expenses.AddIndExpenseOutputBoundary;
-import app_buisness_rules.individual_expenses.AddIndExpenseOutputData;
+import app_business_rules.individual_expenses.AddIndExpenseOutputBoundary;
+import app_business_rules.individual_expenses.AddIndExpenseOutputData;
 
 /** Updates the view after an expense request. */
 public class AddIndExpensePresenter implements AddIndExpenseOutputBoundary {

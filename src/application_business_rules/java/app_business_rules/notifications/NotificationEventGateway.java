@@ -1,4 +1,4 @@
-package app_buisness_rules.notifications;
+package app_business_rules.notifications;
 
 import entities.expenses.Expense;
 import java.util.UUID;

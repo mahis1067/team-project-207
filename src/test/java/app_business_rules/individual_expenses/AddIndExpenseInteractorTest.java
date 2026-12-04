@@ -1,4 +1,4 @@
-package app_buisness_rules.individual_expenses;
+package app_business_rules.individual_expenses;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

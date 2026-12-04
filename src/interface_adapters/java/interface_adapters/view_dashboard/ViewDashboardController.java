@@ -1,7 +1,7 @@
 package interface_adapters.view_dashboard;
 
-import app_buisness_rules.view_dashboard.ViewDashboardInputBoundary;
-import app_buisness_rules.view_dashboard.ViewDashboardInputData;
+import app_business_rules.view_dashboard.ViewDashboardInputBoundary;
+import app_business_rules.view_dashboard.ViewDashboardInputData;
 import java.util.UUID;
 
 /** Starts the view dashboard use case. */

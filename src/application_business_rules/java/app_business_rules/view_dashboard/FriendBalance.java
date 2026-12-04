@@ -1,4 +1,4 @@
-package app_buisness_rules.view_dashboard;
+package app_business_rules.view_dashboard;
 
 /**
  * How much one friend and the user owe each other overall.

@@ -1,4 +1,4 @@
-package app_buisness_rules.individual_expenses;
+package app_business_rules.individual_expenses;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import app_buisness_rules.notifications.NotificationEventGateway;
+import app_business_rules.notifications.NotificationEventGateway;
 import entities.expenses.Expense;
 import entities.users.User;
 import interface_adapters.session.InMemorySessionState;

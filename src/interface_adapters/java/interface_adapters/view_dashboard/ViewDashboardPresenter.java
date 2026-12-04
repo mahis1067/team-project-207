@@ -2,10 +2,10 @@ package interface_adapters.view_dashboard;
 
 import entities.expenses.ExpenseFactory;
 import entities.users.CurrencyType;
-import app_buisness_rules.view_dashboard.FriendBalance;
-import app_buisness_rules.view_dashboard.RecentExpense;
-import app_buisness_rules.view_dashboard.ViewDashboardOutputBoundary;
-import app_buisness_rules.view_dashboard.ViewDashboardOutputData;
+import app_business_rules.view_dashboard.FriendBalance;
+import app_business_rules.view_dashboard.RecentExpense;
+import app_business_rules.view_dashboard.ViewDashboardOutputBoundary;
+import app_business_rules.view_dashboard.ViewDashboardOutputData;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;

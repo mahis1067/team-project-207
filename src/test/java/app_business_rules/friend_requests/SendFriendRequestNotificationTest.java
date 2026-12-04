@@ -1,11 +1,11 @@
-package app_buisness_rules.friend_requests;
+package app_business_rules.friend_requests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import app_buisness_rules.notifications.NotificationEventGateway;
+import app_business_rules.notifications.NotificationEventGateway;
 import entities.expenses.Expense;
 import entities.users.Friendship;
 import entities.users.User;

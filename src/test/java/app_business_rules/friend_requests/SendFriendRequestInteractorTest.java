@@ -1,4 +1,4 @@
-package app_buisness_rules.friend_requests;
+package app_business_rules.friend_requests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

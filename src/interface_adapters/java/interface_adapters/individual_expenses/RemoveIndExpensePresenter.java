@@ -1,7 +1,7 @@
 package interface_adapters.individual_expenses;
 
-import app_buisness_rules.individual_expenses.RemoveIndExpenseOutputBoundary;
-import app_buisness_rules.individual_expenses.RemoveIndExpenseOutputData;
+import app_business_rules.individual_expenses.RemoveIndExpenseOutputBoundary;
+import app_business_rules.individual_expenses.RemoveIndExpenseOutputData;
 
 /** Updates the view after an expense request. */
 public class RemoveIndExpensePresenter implements RemoveIndExpenseOutputBoundary {

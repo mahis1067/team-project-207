@@ -1,6 +1,6 @@
 package superbase;
 
-import app_buisness_rules.notifications.NotificationEventGateway;
+import app_business_rules.notifications.NotificationEventGateway;
 import entities.expenses.Expense;
 import entities.users.CurrencyType;
 import entities.users.User;

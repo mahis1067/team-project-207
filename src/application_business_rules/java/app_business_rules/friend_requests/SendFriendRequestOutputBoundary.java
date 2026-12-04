@@ -1,4 +1,4 @@
-package app_buisness_rules.friend_requests;
+package app_business_rules.friend_requests;
 
 /** Output boundary for presenting a sent friend request. */
 public interface SendFriendRequestOutputBoundary {

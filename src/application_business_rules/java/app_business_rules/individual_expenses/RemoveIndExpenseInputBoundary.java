@@ -1,4 +1,4 @@
-package app_buisness_rules.individual_expenses;
+package app_business_rules.individual_expenses;
 
 /** Accepts requests for removing a one-to-one expense. */
 public interface RemoveIndExpenseInputBoundary {

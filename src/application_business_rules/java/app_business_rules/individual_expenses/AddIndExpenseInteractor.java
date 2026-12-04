@@ -1,6 +1,6 @@
-package app_buisness_rules.individual_expenses;
+package app_business_rules.individual_expenses;
 
-import app_buisness_rules.notifications.NotificationEventGateway;
+import app_business_rules.notifications.NotificationEventGateway;
 import app_business_rules.logout.SessionState;
 import entities.expenses.Expense;
 import entities.expenses.ExpenseDetails;

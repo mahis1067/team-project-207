@@ -1,6 +1,6 @@
 package frameworks_and_drivers.view;
 
-import app_buisness_rules.view_dashboard.RecentExpense;
+import app_business_rules.view_dashboard.RecentExpense;
 import entities.expenses.ExpenseFactory;
 import entities.users.CurrencyType;
 import interface_adapters.individual_expenses.AddIndExpenseController;

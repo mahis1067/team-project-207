@@ -1,7 +1,7 @@
 package interface_adapters.friend_requests;
 
-import app_buisness_rules.friend_requests.DenyFriendRequestInputBoundary;
-import app_buisness_rules.friend_requests.DenyFriendRequestInputData;
+import app_business_rules.friend_requests.DenyFriendRequestInputBoundary;
+import app_business_rules.friend_requests.DenyFriendRequestInputData;
 import java.util.UUID;
 
 /** Controller for denying a friend request. */

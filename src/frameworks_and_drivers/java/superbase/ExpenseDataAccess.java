@@ -1,8 +1,8 @@
 package superbase;
 
-import app_buisness_rules.individual_expenses.AddIndExpenseDataAccessInterface;
-import app_buisness_rules.individual_expenses.RemoveIndExpenseDataAccessInterface;
-import app_buisness_rules.individual_expenses.UpdateIndExpenseDataAccessInterface;
+import app_business_rules.individual_expenses.AddIndExpenseDataAccessInterface;
+import app_business_rules.individual_expenses.RemoveIndExpenseDataAccessInterface;
+import app_business_rules.individual_expenses.UpdateIndExpenseDataAccessInterface;
 import entities.expenses.Expense;
 import entities.users.User;
 import java.sql.SQLException;

@@ -1,6 +1,6 @@
 package interface_adapters.view_dashboard;
 
-import app_buisness_rules.view_dashboard.RecentExpense;
+import app_business_rules.view_dashboard.RecentExpense;
 import entities.users.CurrencyType;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;

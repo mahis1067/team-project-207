@@ -1,4 +1,4 @@
-package app_buisness_rules.individual_expenses;
+package app_business_rules.individual_expenses;
 
 import app_business_rules.logout.SessionState;
 import entities.expenses.ExpenseFactory;

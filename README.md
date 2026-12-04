@@ -345,29 +345,34 @@ team-project-207/
 │   ├── branch-protection.md
 │   └── contributing_reviewing.md
 ├── src/
+│   ├── application_business_rules/
+│   │   └── java/
+│   │       └── app_business_rules/
+│   ├── enterprise_business_rules/
+│   │   └── java/
+│   │       └── entities/
+│   ├── frameworks_and_drivers/
+│   │   ├── database/
+│   │   │   └── schema.sql
+│   │   └── java/
+│   │       ├── app/
+│   │       ├── frameworks_and_drivers/
+│   │       └── superbase/
+│   ├── interface_adapters/
+│   │   └── java/
+│   │       └── interface_adapters/
 │   ├── main/
 │   │   ├── java/
-│   │   │   ├── app/
-│   │   │   ├── app_business_rules/
-│   │   │   ├── entities/
-│   │   │   ├── frameworks_and_drivers/
-│   │   │   └── interface_adapters/
 │   │   └── resources/
-│   ├── app_buisness_rules/
-│   ├── interface_adapters/
-│   ├── database/
-│   ├── superbase/
-│   │   └── schema.sql
 │   └── test/
 │       └── java/
 ├── pom.xml
 └── README.md
 ```
 
-The current repository contains additional Maven source
-directories, including a historical package spelling.
-Package consolidation is tracked in
-[Issue #44](https://github.com/mahis1067/team-project-207/issues/44).
+Production source roots are grouped by Clean Architecture
+layer. Application business rules use the consolidated
+`app_business_rules` package namespace.
 
 ## Design Principles and Patterns
 

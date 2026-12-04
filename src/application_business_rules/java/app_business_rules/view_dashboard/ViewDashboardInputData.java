@@ -1,4 +1,4 @@
-package app_buisness_rules.view_dashboard;
+package app_business_rules.view_dashboard;
 
 import java.util.UUID;
 

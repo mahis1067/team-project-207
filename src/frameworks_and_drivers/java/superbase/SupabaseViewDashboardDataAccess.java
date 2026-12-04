@@ -1,6 +1,6 @@
 package superbase;
 
-import app_buisness_rules.view_dashboard.ViewDashboardDataAccessInterface;
+import app_business_rules.view_dashboard.ViewDashboardDataAccessInterface;
 import entities.expenses.Expense;
 import entities.users.CurrencyType;
 import entities.users.User;

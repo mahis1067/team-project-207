@@ -1,7 +1,7 @@
 package interface_adapters.individual_expenses;
 
-import app_buisness_rules.individual_expenses.AddIndExpenseInputBoundary;
-import app_buisness_rules.individual_expenses.AddIndExpenseInputData;
+import app_business_rules.individual_expenses.AddIndExpenseInputBoundary;
+import app_business_rules.individual_expenses.AddIndExpenseInputData;
 import java.util.List;
 import java.util.UUID;
 

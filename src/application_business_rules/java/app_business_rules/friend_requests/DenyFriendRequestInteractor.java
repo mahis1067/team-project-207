@@ -1,6 +1,6 @@
-package app_buisness_rules.friend_requests;
+package app_business_rules.friend_requests;
 
-import app_buisness_rules.notifications.NotificationEventGateway;
+import app_business_rules.notifications.NotificationEventGateway;
 import entities.users.Friendship;
 
 /** Interactor for denying a friend request. */
