@@ -1,6 +1,7 @@
 package interface_adapters.login;
 
 import app_business_rules.login.LoginOutputData;
+import entities.users.CurrencyType;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -19,11 +20,12 @@ class LoginPresenterTest {
 
         UUID userId = UUID.randomUUID();
         presenter.prepareSuccessView(
-                new LoginOutputData(userId, "testuser"));
+                new LoginOutputData(userId, "testuser", CurrencyType.MXN));
 
         assertTrue(viewModel.isSuccessful());
         assertEquals(userId, viewModel.getUserId());
         assertEquals("testuser", viewModel.getUsername());
+        assertEquals(CurrencyType.MXN, viewModel.getCurrencyType());
         assertNull(viewModel.getErrorMessage());
     }
 

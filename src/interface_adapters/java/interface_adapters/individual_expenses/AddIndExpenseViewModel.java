@@ -2,13 +2,14 @@ package interface_adapters.individual_expenses;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.util.List;
 import java.util.UUID;
 
 /** Stores the information the view displays after adding an expense. */
 public class AddIndExpenseViewModel {
 
   private final PropertyChangeSupport support = new PropertyChangeSupport(this);
-  private State state = new State(null, null, 0, null);
+  private State state = new State(List.of(), null, 0, null);
 
   /**
    * Returns the latest result.
@@ -37,11 +38,12 @@ public class AddIndExpenseViewModel {
   /**
    * The result shown to the user.
    *
-   * @param expenseId the unique identifier of the expense
+   * @param expenseIds the unique identifiers of the generated expenses
    * @param description what the purchase was for
    * @param amount the total purchase amount
    * @param errorMessage the failure message, or null on success
    */
-  public record State(UUID expenseId, String description, double amount, String errorMessage) {
+  public record State(
+      List<UUID> expenseIds, String description, double amount, String errorMessage) {
   }
 }

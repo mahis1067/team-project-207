@@ -1,7 +1,7 @@
 package interface_adapters.friend_requests;
 
-import app_buisness_rules.friend_requests.DenyFriendRequestOutputBoundary;
-import app_buisness_rules.friend_requests.DenyFriendRequestOutputData;
+import app_business_rules.friend_requests.DenyFriendRequestOutputBoundary;
+import app_business_rules.friend_requests.DenyFriendRequestOutputData;
 
 /** Presenter for denied friend requests. */
 public class DenyFriendRequestPresenter implements DenyFriendRequestOutputBoundary {

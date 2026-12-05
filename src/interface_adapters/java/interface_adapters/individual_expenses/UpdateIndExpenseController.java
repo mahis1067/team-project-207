@@ -1,7 +1,7 @@
 package interface_adapters.individual_expenses;
 
-import app_buisness_rules.individual_expenses.UpdateIndExpenseInputBoundary;
-import app_buisness_rules.individual_expenses.UpdateIndExpenseInputData;
+import app_business_rules.individual_expenses.UpdateIndExpenseInputBoundary;
+import app_business_rules.individual_expenses.UpdateIndExpenseInputData;
 import java.util.UUID;
 
 /** Passes requests for updating a one-to-one expense to the use case. */

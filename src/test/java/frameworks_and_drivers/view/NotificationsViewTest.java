@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
+import entities.users.CurrencyType;
 import java.awt.Component;
 import java.awt.Container;
 import javax.swing.JButton;
@@ -116,6 +117,18 @@ class NotificationsViewTest {
         });
     }
 
+    @Test
+    void expenseShareUsesSelectedCurrencyAndCode() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotificationsView view = new NotificationsView(new ViewManagerModel());
+
+            view.addExpense("Mahi", "Pizza night", "12.50", CurrencyType.MXN);
+
+            assertTrue(containsLabelText(view, "MXN"));
+            assertFalse(containsLabelText(view, "$12.50 USD"));
+        });
+    }
+
     /**
      * The "Earlier" heading is hidden until an earlier notification is
      * added.
@@ -212,5 +225,19 @@ class NotificationsViewTest {
             }
         }
         return null;
+    }
+
+    private static boolean containsLabelText(Component component, String text) {
+        if (component instanceof JLabel label && label.getText().contains(text)) {
+            return true;
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                if (containsLabelText(child, text)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

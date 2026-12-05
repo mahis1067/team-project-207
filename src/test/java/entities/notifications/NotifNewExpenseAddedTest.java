@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entities.users.CurrencyType;
+import java.math.BigDecimal;
+import java.util.EnumMap;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -45,7 +48,20 @@ class NotifNewExpenseAddedTest {
   @Test
   void describesItself() {
     assertEquals(NotificationType.NEW_EXPENSE_ADDED, notification.getType());
-    assertEquals("alice added an expense: Dinner ($12.50).", notification.getMessage());
+    assertEquals("alice added an expense: Dinner ($12.50 USD).", notification.getMessage());
+  }
+
+  @Test
+  void describesExpenseInRecipientCurrency() {
+    Map<CurrencyType, BigDecimal> rates = new EnumMap<>(CurrencyType.class);
+    rates.put(CurrencyType.USD, BigDecimal.ONE);
+    rates.put(CurrencyType.MXN, new BigDecimal("20"));
+
+    assertEquals(
+        "alice added an expense: Dinner ("
+            + CurrencyType.MXN.formatAmount(250)
+            + ").",
+        notification.getMessage(CurrencyType.MXN, () -> rates));
   }
 
   /**
