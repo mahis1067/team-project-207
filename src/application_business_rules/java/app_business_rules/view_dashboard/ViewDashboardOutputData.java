@@ -26,13 +26,6 @@ public record ViewDashboardOutputData(double youOwe,
         this(youOwe, owedToYou, netBalance, balances, recentExpenses, List.of(), List.of());
     }
 
-    public ViewDashboardOutputData(double youOwe, double owedToYou, double netBalance,
-                                   List<FriendBalance> balances,
-                                   List<RecentExpense> recentExpenses,
-                                   List<RecentExpense> expensesToPay) {
-        this(youOwe, owedToYou, netBalance, balances, recentExpenses, expensesToPay, List.of());
-    }
-
     /** Stores copies of the lists so they can't be changed later. */
     public ViewDashboardOutputData {
         balances = List.copyOf(balances);
