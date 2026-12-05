@@ -19,7 +19,15 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Retrieves and caches USD-based rates from ExchangeRate-API. */
+/**
+ * Retrieves and caches USD-based rates from ExchangeRate-API.
+ *
+ * <p>Rates are fetched lazily on the first call to {@link #getUsdRates()} and cached in a
+ * JVM-wide cache shared by all instances. The cache stays valid until the time the API reports
+ * for its next scheduled update, after which the next call triggers a fresh request.
+ *
+ * <p>The API key is read from the {@value #API_KEY_ENV} environment variable.
+ */
 public final class ExchangeRateApiClient implements ExchangeRatesProvider {
 
   private static final String API_KEY_ENV = "EXCHANGERATE_API_KEY";
@@ -29,6 +37,19 @@ public final class ExchangeRateApiClient implements ExchangeRatesProvider {
   private static final Object CACHE_LOCK = new Object();
   private static volatile RateCache rateCache;
 
+  /**
+   * Returns the latest exchange rates with USD as the base currency.
+   *
+   * <p>If a cached set of rates exists and has not yet expired, it is returned without any
+   * network call. Otherwise, fresh rates are fetched from ExchangeRate-API and the cache is
+   * replaced. This method is thread-safe: it uses double-checked locking so that concurrent
+   * callers trigger at most one refresh.
+   *
+   * @return an unmodifiable map from each supported {@link CurrencyType} to the amount of that
+   *     currency equivalent to one US dollar; always contains {@link CurrencyType#USD}
+   * @throws IllegalStateException if the API key is not configured, the request fails or is
+   *     interrupted, or the API response is invalid (see {@link #fetchRates()})
+   */
   @Override
   public Map<CurrencyType, BigDecimal> getUsdRates() {
     RateCache cached = rateCache;
@@ -47,6 +68,24 @@ public final class ExchangeRateApiClient implements ExchangeRatesProvider {
     }
   }
 
+  /**
+   * Requests the latest USD-based rates from ExchangeRate-API and validates the response.
+   *
+   * <p>The response is checked to ensure that it is a JSON object with a {@code "success"}
+   * result, a {@code "USD"} base code, a {@code conversion_rates} object, and a numeric
+   * {@code time_next_update_unix} value that lies in the future. Only currencies declared in
+   * {@link CurrencyType} are kept; currencies missing from the response are skipped. Every kept
+   * rate must be a positive number, and the USD rate must be present.
+   *
+   * @return a {@link RateCache} holding the unmodifiable rates and the time (in epoch
+   *     milliseconds) at which they expire
+   * @throws IllegalStateException if the {@value #API_KEY_ENV} environment variable is unset or
+   *     blank; if the HTTP request fails, is interrupted (the thread's interrupt flag is
+   *     restored), or returns a non-200 status; or if the response body is not valid JSON, is
+   *     not a JSON object, is unsuccessful, has a non-USD base, lacks conversion rates or a
+   *     USD rate, contains an invalid or non-positive rate, or has a missing, invalid or
+   *     already-expired next update time
+   */
   private RateCache fetchRates() {
     String apiKey = System.getenv(API_KEY_ENV);
     if (apiKey == null || apiKey.isBlank()) {
@@ -152,5 +191,12 @@ public final class ExchangeRateApiClient implements ExchangeRatesProvider {
         expiresAtMillis);
   }
 
+  /**
+   * An immutable snapshot of exchange rates together with its expiry time.
+   *
+   * @param rates unmodifiable map from each {@link CurrencyType} to its amount per one US dollar
+   * @param expiresAtMillis the time, in milliseconds since the Unix epoch, after which these
+   *     rates are considered stale and must be refreshed
+   */
   private record RateCache(Map<CurrencyType, BigDecimal> rates, long expiresAtMillis) {}
 }
