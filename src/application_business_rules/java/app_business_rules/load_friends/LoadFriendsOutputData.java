@@ -11,17 +11,6 @@ public class LoadFriendsOutputData {
   private final List<String> friendDisplayNames;
 
   /**
-   * Creates the output data. The two lists are in the same order, so the
-   * name at each position belongs to the ID at the same position.
-   *
-   * @param friendIds the IDs of the user's friends
-   * @param friendNames the usernames of the user's friends
-   */
-  public LoadFriendsOutputData(List<UUID> friendIds, List<String> friendNames) {
-    this(friendIds, friendNames, friendNames);
-  }
-
-  /**
    * Creates the output data with usernames and display names.
    *
    * @param friendIds the IDs of the user's friends
