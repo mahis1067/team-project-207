@@ -1,7 +1,7 @@
 package interface_adapters.friend_requests;
 
-import app_buisness_rules.friend_requests.AcceptFriendRequestOutputBoundary;
-import app_buisness_rules.friend_requests.AcceptFriendRequestOutputData;
+import app_business_rules.friend_requests.AcceptFriendRequestOutputBoundary;
+import app_business_rules.friend_requests.AcceptFriendRequestOutputData;
 
 /** Presenter for accepted friend requests. */
 public class AcceptFriendRequestPresenter implements AcceptFriendRequestOutputBoundary {

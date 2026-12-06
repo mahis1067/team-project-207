@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import app_business_rules.logout.LogoutInputData;
+import entities.users.CurrencyType;
 import interface_adapters.login.LoginViewModel;
 import interface_adapters.logout.LogoutController;
 import interface_adapters.logout.LogoutViewModel;
@@ -287,6 +288,21 @@ class DashboardViewTest {
 
             assertTrue(containsLabel(
                     view, "Welcome back, jane_doe!"));
+        });
+    }
+
+    @Test
+    void loginUpdatesBalanceCurrency() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            LoginViewModel loginModel = new LoginViewModel();
+            DashboardView view = new DashboardView(
+                    loginModel,
+                    new LogoutViewModel(),
+                    new ViewManagerModel());
+
+            loginModel.setSuccess(UUID.randomUUID(), "jane_doe", CurrencyType.MXN);
+
+            assertTrue(containsLabel(view, CurrencyType.MXN.formatAmount(0)));
         });
     }
 

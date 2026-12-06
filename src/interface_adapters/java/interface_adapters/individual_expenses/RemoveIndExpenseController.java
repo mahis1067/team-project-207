@@ -1,7 +1,7 @@
 package interface_adapters.individual_expenses;
 
-import app_buisness_rules.individual_expenses.RemoveIndExpenseInputBoundary;
-import app_buisness_rules.individual_expenses.RemoveIndExpenseInputData;
+import app_business_rules.individual_expenses.RemoveIndExpenseInputBoundary;
+import app_business_rules.individual_expenses.RemoveIndExpenseInputData;
 import java.util.UUID;
 
 /** Passes requests for removing a one-to-one expense to the use case. */

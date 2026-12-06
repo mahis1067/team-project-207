@@ -7,6 +7,7 @@ import app_business_rules.login.LoginOutputBoundary;
 import app_business_rules.login.LoginOutputData;
 import app_business_rules.refresh.RefreshInputBoundary;
 import entities.users.User;
+import entities.users.CurrencyType;
 import interface_adapters.session.InMemorySessionState;
 import org.junit.jupiter.api.Test;
 import superbase.PostgresDataSource;
@@ -48,6 +49,7 @@ class SupabaseAuthDataAccessTest {
         assertEquals(dao.databaseId, savedId);
         assertEquals("testuser", dao.savedUsername);
         assertEquals("hashed_password", dao.savedHash);
+        assertEquals(CurrencyType.USD, dao.savedCurrency);
     }
 
     @Test
@@ -64,6 +66,7 @@ class SupabaseAuthDataAccessTest {
         assertEquals("hashed_password", user.getPasswordHash());
         assertEquals("Test", user.getFirstName());
         assertEquals("User", user.getLastName());
+        assertEquals(CurrencyType.INR, user.getCurrencyType());
     }
 
     /** Loads the database user through the adapter and completes the login use case. */
@@ -157,6 +160,7 @@ class SupabaseAuthDataAccessTest {
         private boolean fail;
         private String savedUsername;
         private String savedHash;
+        private CurrencyType savedCurrency;
 
         FakeUserDao() {
             super(new PostgresDataSource());
@@ -175,10 +179,12 @@ class SupabaseAuthDataAccessTest {
                 String username,
                 String passwordHash,
                 String firstName,
-                String lastName) throws SQLException {
+                String lastName,
+                CurrencyType currencyType) throws SQLException {
             checkFailure();
             savedUsername = username;
             savedHash = passwordHash;
+            savedCurrency = currencyType;
             return databaseId;
         }
 
@@ -196,7 +202,8 @@ class SupabaseAuthDataAccessTest {
                     "testuser",
                     "hashed_password",
                     "Test",
-                    "User"));
+                    "User",
+                    CurrencyType.INR));
         }
 
         private void checkFailure() throws SQLException {

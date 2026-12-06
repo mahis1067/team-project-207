@@ -3,9 +3,9 @@ package interface_adapters.view_dashboard;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import app_buisness_rules.view_dashboard.FriendBalance;
-import app_buisness_rules.view_dashboard.RecentExpense;
-import app_buisness_rules.view_dashboard.ViewDashboardOutputData;
+import app_business_rules.view_dashboard.FriendBalance;
+import app_business_rules.view_dashboard.RecentExpense;
+import app_business_rules.view_dashboard.ViewDashboardOutputData;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;

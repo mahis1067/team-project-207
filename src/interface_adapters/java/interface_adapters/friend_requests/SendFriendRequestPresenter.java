@@ -1,7 +1,7 @@
 package interface_adapters.friend_requests;
 
-import app_buisness_rules.friend_requests.SendFriendRequestOutputBoundary;
-import app_buisness_rules.friend_requests.SendFriendRequestOutputData;
+import app_business_rules.friend_requests.SendFriendRequestOutputBoundary;
+import app_business_rules.friend_requests.SendFriendRequestOutputData;
 
 /** Presenter for sent friend requests. */
 public class SendFriendRequestPresenter implements SendFriendRequestOutputBoundary {

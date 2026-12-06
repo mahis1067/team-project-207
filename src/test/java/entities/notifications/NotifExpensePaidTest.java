@@ -45,7 +45,7 @@ class NotifExpensePaidTest {
   @Test
   void describesItself() {
     assertEquals(NotificationType.EXPENSE_PAID, notification.getType());
-    assertEquals("alice paid the expense: Dinner ($12.50).", notification.getMessage());
+    assertEquals("alice paid the expense: Dinner ($12.50 USD).", notification.getMessage());
   }
 
   /**

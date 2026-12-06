@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import interface_adapters.signup.SignUpViewModel;
 import interface_adapters.view_manager.ViewManagerModel;
 import interface_adapters.view_manager.ViewNames;
+import entities.users.CurrencyType;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.UUID;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
@@ -74,6 +76,7 @@ class SignupViewTest {
             findField(view, "Last name").setText("Doe");
             findField(view, "Username").setText("jane_doe");
             findField(view, "Password").setText("test_password");
+            findCurrencyBox(view).setSelectedItem(CurrencyType.CAD);
 
             app_business_rules.signup.SignUpInputData[] received =
                     new app_business_rules.signup.SignUpInputData[1];
@@ -91,6 +94,7 @@ class SignupViewTest {
             assertEquals("test_password", received[0].getPassword());
             assertEquals("Jane", received[0].getFirstName());
             assertEquals("Doe", received[0].getLastName());
+            assertEquals(CurrencyType.CAD, received[0].getCurrencyType());
         });
     }
 
@@ -174,6 +178,31 @@ class SignupViewTest {
             }
         }
         return false;
+    }
+
+    private static JComboBox<?> findCurrencyBox(Component component) {
+        if (component instanceof LabelledField labelledField) {
+            java.awt.BorderLayout layout =
+                    (java.awt.BorderLayout) labelledField.getLayout();
+            Component label = layout.getLayoutComponent(
+                    java.awt.BorderLayout.NORTH);
+            Component input = layout.getLayoutComponent(
+                    java.awt.BorderLayout.CENTER);
+            if (label instanceof javax.swing.JLabel textLabel
+                    && "Currency".equals(textLabel.getText())
+                    && input instanceof JComboBox<?> comboBox) {
+                return comboBox;
+            }
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                JComboBox<?> found = findCurrencyBox(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static JButton findButton(

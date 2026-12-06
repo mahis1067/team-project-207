@@ -1,6 +1,10 @@
 package app;
 
-import app_buisness_rules.individual_expenses.AddIndExpenseInteractor;
+import app_business_rules.individual_expenses.AddIndExpenseInteractor;
+import app_business_rules.individual_expenses.RemoveIndExpenseInteractor;
+import app_business_rules.friend_requests.AcceptFriendRequestInteractor;
+import app_business_rules.friend_requests.DenyFriendRequestInteractor;
+import app_business_rules.friend_requests.SendFriendRequestInteractor;
 import app_business_rules.PasswordHasher;
 import app_business_rules.load_friends.LoadFriendsInteractor;
 import app_business_rules.login.LoginInteractor;
@@ -21,6 +25,18 @@ import frameworks_and_drivers.view.ViewManager;
 import interface_adapters.individual_expenses.AddIndExpenseController;
 import interface_adapters.individual_expenses.AddIndExpensePresenter;
 import interface_adapters.individual_expenses.AddIndExpenseViewModel;
+import interface_adapters.individual_expenses.RemoveIndExpenseController;
+import interface_adapters.individual_expenses.RemoveIndExpensePresenter;
+import interface_adapters.individual_expenses.RemoveIndExpenseViewModel;
+import interface_adapters.friend_requests.AcceptFriendRequestController;
+import interface_adapters.friend_requests.AcceptFriendRequestPresenter;
+import interface_adapters.friend_requests.AcceptFriendRequestViewModel;
+import interface_adapters.friend_requests.DenyFriendRequestController;
+import interface_adapters.friend_requests.DenyFriendRequestPresenter;
+import interface_adapters.friend_requests.DenyFriendRequestViewModel;
+import interface_adapters.friend_requests.SendFriendRequestController;
+import interface_adapters.friend_requests.SendFriendRequestPresenter;
+import interface_adapters.friend_requests.SendFriendRequestViewModel;
 import interface_adapters.load_friends.LoadFriendsController;
 import interface_adapters.load_friends.LoadFriendsPresenter;
 import interface_adapters.load_friends.LoadFriendsViewModel;
@@ -47,11 +63,14 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import superbase.ExpenseDataAccess;
 import superbase.PostgresDataSource;
+import superbase.SupabaseAcceptFriendRequestDataAccess;
+import superbase.SupabaseDenyFriendRequestDataAccess;
 import superbase.SupabaseFriendshipDao;
 import superbase.SupabaseNotificationDao;
 import superbase.SupabaseNotificationEventGateway;
+import superbase.SupabaseSendFriendRequestDataAccess;
 import superbase.SupabaseUserDao;
-import app_buisness_rules.view_dashboard.ViewDashboardInteractor;
+import app_business_rules.view_dashboard.ViewDashboardInteractor;
 import interface_adapters.view_dashboard.ViewDashboardController;
 import interface_adapters.view_dashboard.ViewDashboardPresenter;
 import interface_adapters.view_dashboard.ViewDashboardViewModel;
@@ -95,6 +114,13 @@ public class AppBuilder {
   /** Friends shown on the add expense screen. */
   private final LoadFriendsViewModel loadFriendsViewModel = new LoadFriendsViewModel();
 
+  private final SendFriendRequestViewModel sendFriendRequestViewModel =
+      new SendFriendRequestViewModel();
+  private final AcceptFriendRequestViewModel acceptFriendRequestViewModel =
+      new AcceptFriendRequestViewModel();
+  private final DenyFriendRequestViewModel denyFriendRequestViewModel =
+      new DenyFriendRequestViewModel();
+
   /** Remembers who is logged in, shared by login and logout. */
   private final SessionState sessionState = new InMemorySessionState();
 
@@ -109,6 +135,8 @@ public class AppBuilder {
 
   /** The add expense screen, kept so its controllers can be set. */
   private ExpenseView expenseView;
+
+  private FriendsView friendsView;
 
   /** The notification inbox connected to its loading use case. */
   private NotificationsView notificationsView;
@@ -161,7 +189,8 @@ public class AppBuilder {
    * @return this builder
    */
   public AppBuilder addFriendsView() {
-    views.add(new FriendsView(viewManagerModel), ViewNames.FRIENDS);
+    friendsView = new FriendsView(viewManagerModel, loadFriendsViewModel);
+    views.add(friendsView, ViewNames.FRIENDS);
     return this;
   }
 
@@ -239,9 +268,46 @@ public class AppBuilder {
               notificationsView,
               viewManagerModel,
               sessionState,
-              new SupabaseLoadNotificationsDataAccess(dao));
+              new SupabaseLoadNotificationsDataAccess(dao),
+              loginViewModel::getCurrencyType);
     }
+    notificationsView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
+    notificationsView.setRefreshAction(notificationLoadingCoordinator::reload);
 
+    return this;
+  }
+
+  /**
+   * Connects sending and answering friend requests to their use cases.
+   *
+   * @return this builder
+   */
+  public AppBuilder addFriendRequestUseCases() {
+    PostgresDataSource source = new PostgresDataSource();
+    SupabaseNotificationEventGateway notificationGateway =
+        new SupabaseNotificationEventGateway(source);
+
+    friendsView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
+    friendsView.setSendFriendRequest(
+        new SendFriendRequestController(
+            new SendFriendRequestInteractor(
+                new SupabaseSendFriendRequestDataAccess(source),
+                new SendFriendRequestPresenter(sendFriendRequestViewModel),
+                notificationGateway)),
+        sendFriendRequestViewModel);
+
+    notificationsView.setFriendRequestActions(
+        new AcceptFriendRequestController(
+            new AcceptFriendRequestInteractor(
+                new SupabaseAcceptFriendRequestDataAccess(source),
+                new AcceptFriendRequestPresenter(acceptFriendRequestViewModel))),
+        acceptFriendRequestViewModel,
+        new DenyFriendRequestController(
+            new DenyFriendRequestInteractor(
+                new SupabaseDenyFriendRequestDataAccess(source),
+                new DenyFriendRequestPresenter(denyFriendRequestViewModel),
+                notificationGateway)),
+        denyFriendRequestViewModel);
     return this;
   }
 
@@ -253,21 +319,49 @@ public class AppBuilder {
    */
   public AppBuilder addExpenseUseCases() {
     PostgresDataSource source = new PostgresDataSource();
+    ExpenseDataAccess expenseDataAccess = new ExpenseDataAccess(source);
+    SupabaseNotificationEventGateway events = new SupabaseNotificationEventGateway(source);
 
-    expenseView.setLoadFriendsController(
+    LoadFriendsController loadFriendsController =
         new LoadFriendsController(
             new LoadFriendsInteractor(
                 new SupabaseLoadFriendsDataAccess(new SupabaseFriendshipDao(source)),
                 sessionState,
-                new LoadFriendsPresenter(loadFriendsViewModel))));
+                new LoadFriendsPresenter(loadFriendsViewModel)));
+    expenseView.setLoadFriendsController(loadFriendsController);
+    expenseView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
+    friendsView.setLoadFriendsController(loadFriendsController);
 
     expenseView.setAddExpenseController(
         new AddIndExpenseController(
             new AddIndExpenseInteractor(
-                new ExpenseDataAccess(source),
+                expenseDataAccess,
                 sessionState,
                 new AddIndExpensePresenter(addExpenseViewModel),
-                new SupabaseNotificationEventGateway(source))));
+                events)));
+    RemoveIndExpenseViewModel removeExpenseViewModel = new RemoveIndExpenseViewModel();
+    expenseView.setRemoveExpenseController(
+        new RemoveIndExpenseController(
+            new RemoveIndExpenseInteractor(
+                expenseDataAccess, sessionState,
+                new RemoveIndExpensePresenter(removeExpenseViewModel))),
+        removeExpenseViewModel);
+    notificationsView.setExpenseActions((item, userId) -> {
+          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.CONFIRM);
+          events.expenseConfirmed(
+              userId, item.senderId(), item.expenseId(), item.expenseName());
+        },
+        (item, userId) -> {
+          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.DENY);
+          events.expenseDenied(
+              userId, item.senderId(), item.expenseId(), item.expenseName());
+        },
+        (item, userId) -> {
+          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.PAY);
+          events.expensePaid(
+              userId, item.senderId(), item.expenseId(), item.expenseName(),
+              item.amount(), loginViewModel.getCurrencyType());
+        });
     return this;
   }
 
@@ -287,7 +381,9 @@ public class AppBuilder {
             new ViewDashboardInteractor(
                     new SupabaseViewDashboardDataAccess(new PostgresDataSource()),
                     new ViewDashboardPresenter(viewModel));
-    dashboardView.setViewDashboard(new ViewDashboardController(interactor), viewModel);
+    ViewDashboardController controller = new ViewDashboardController(interactor);
+    dashboardView.setViewDashboard(controller, viewModel);
+    if (expenseView != null) expenseView.setViewDashboard(controller, viewModel);
     return this;
   }
 
@@ -301,7 +397,7 @@ public class AppBuilder {
    */
   public JFrame build() {
     viewManagerModel.setActiveView(ViewNames.LOGIN);
-    JFrame frame = new JFrame("Budget Tracker");
+    JFrame frame = new JFrame("CurrenSee");
     frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     frame.add(views);
     frame.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
