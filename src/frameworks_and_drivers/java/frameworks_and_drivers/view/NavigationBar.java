@@ -50,7 +50,7 @@ class NavigationBar extends JPanel {
                 BorderFactory.createEmptyBorder(
                         Theme.PAD, Theme.GAP, Theme.PAD, Theme.GAP)));
 
-        JLabel appName = Theme.label("Budget Tracker",
+        JLabel appName = Theme.label("CurrenSee",
                 Theme.HEADING, Theme.BLUE);
         appName.setBorder(
                 BorderFactory.createEmptyBorder(0, Theme.GAP, Theme.PAD, 0));

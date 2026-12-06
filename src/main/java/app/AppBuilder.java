@@ -397,7 +397,7 @@ public class AppBuilder {
    */
   public JFrame build() {
     viewManagerModel.setActiveView(ViewNames.LOGIN);
-    JFrame frame = new JFrame("Budget Tracker");
+    JFrame frame = new JFrame("CurrenSee");
     frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     frame.add(views);
     frame.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);

@@ -1,4 +1,4 @@
-# Budget Tracker
+# CurrenSee
 
 A Java desktop application for managing shared expenses,
 friendships, and personal balances.
@@ -8,7 +8,7 @@ at the University of Toronto, Fall 2026.
 
 ## Project Overview
 
-Budget Tracker is designed to help users manage expenses
+CurrenSee is designed to help users manage expenses
 shared with friends. The application brings authentication,
 friend management, expense tracking, balance summaries,
 and notifications together in a single desktop interface.
