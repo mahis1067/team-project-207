@@ -26,7 +26,6 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
   private final AddIndExpenseDataAccessInterface dataAccess;
   private final AddIndExpenseOutputBoundary presenter;
   private final NotificationEventGateway notifications;
-  private final ExchangeRatesProvider ratesProvider;
 
   /**
    * Creates the expense interactor.
@@ -59,8 +58,7 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
     this.session = session;
     this.presenter = presenter;
     this.notifications = notifications;
-    this.ratesProvider = java.util.Objects.requireNonNull(ratesProvider);
-  }
+   }
 
   @Override
   public void execute(AddIndExpenseInputData input) {
