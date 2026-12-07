@@ -10,7 +10,7 @@ import java.util.UUID;
  *
  * @param expenseId the expense's unique identifier
  * @param description the description of the purchase
- * @param amount the total purchase amount in the payer's preferred currency
+ * @param amount the purchase total or amount owed in the payer's preferred currency
  * @param createdBy the user who entered the expense
  * @param payer the user who paid
  * @param participants the users included in the expense
@@ -18,12 +18,12 @@ import java.util.UUID;
  * @param statusAll the status of the expense
  */
 public record ExpenseDetails(
-    UUID expenseId,
-    String description,
-    double amount,
-    User createdBy,
-    User payer,
-    List<User> participants,
-    LocalDateTime dateCreated,
-    String statusAll) {
+        UUID expenseId,
+        String description,
+        double amount,
+        User createdBy,
+        User payer,
+        List<User> participants,
+        LocalDateTime dateCreated,
+        String statusAll) {
 }

@@ -31,21 +31,32 @@ public final class ExpenseFactory {
    * @return the constructed expense with its amount stored in USD
    */
   public static Expense create(
-      final ExpenseDetails details, final ExchangeRatesProvider ratesProvider) {
+          final ExpenseDetails details, final ExchangeRatesProvider ratesProvider) {
+    return create(details, ratesProvider, false);
+  }
+
+  /** Creates a one-to-one expense whose amount is the share owed in the payer's currency. */
+  public static Expense createWithAmountOwed(final ExpenseDetails details) {
+    return create(details, new ExchangeRateApiClient(), true);
+  }
+
+  private static Expense create(final ExpenseDetails details,
+                                final ExchangeRatesProvider ratesProvider, boolean amountIsOwed) {
     Objects.requireNonNull(details, "details");
     Objects.requireNonNull(details.payer(), "payer");
     double amountUsd =
-        convertAmount(details.amount(), details.payer().getCurrencyType(), CurrencyType.USD,
-            ratesProvider);
+            convertAmount(details.amount(), details.payer().getCurrencyType(), CurrencyType.USD,
+                    ratesProvider);
     return new Expense(
-        details.expenseId(),
-        details.description(),
-        amountUsd,
-        details.createdBy(),
-        details.payer(),
-        details.participants(),
-        details.dateCreated(),
-        details.statusAll());
+            details.expenseId(),
+            details.description(),
+            amountUsd,
+            details.createdBy(),
+            details.payer(),
+            details.participants(),
+            details.dateCreated(),
+            details.statusAll(),
+            amountIsOwed);
   }
 
   /**
@@ -57,7 +68,7 @@ public final class ExpenseFactory {
    * @return the converted amount rounded to two decimal places
    */
   public static double convertAmount(
-      final double amount, final CurrencyType from, final CurrencyType to) {
+          final double amount, final CurrencyType from, final CurrencyType to) {
     return convertAmount(amount, from, to, new ExchangeRateApiClient());
   }
 
@@ -71,10 +82,10 @@ public final class ExpenseFactory {
    * @return the converted amount rounded to two decimal places
    */
   public static double convertAmount(
-      final double amount,
-      final CurrencyType from,
-      final CurrencyType to,
-      final ExchangeRatesProvider ratesProvider) {
+          final double amount,
+          final CurrencyType from,
+          final CurrencyType to,
+          final ExchangeRatesProvider ratesProvider) {
     if (!Double.isFinite(amount) || amount < 0) {
       throw new IllegalArgumentException("Amount must be finite and non-negative.");
     }

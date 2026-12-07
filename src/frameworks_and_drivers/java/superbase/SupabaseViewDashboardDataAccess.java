@@ -25,7 +25,7 @@ public final class SupabaseViewDashboardDataAccess
 
     /** Every expense the user paid for or takes part in, newest first. */
     private static final String SQL = "select e.id, e.description, "
-            + "e.amount, e.created_at, e.status, "
+            + "e.amount, e.created_at, e.status, e.amount_is_owed, "
             + "e.paid_by, p.username as payer_username, "
             + "p.first_name as payer_first, p.last_name as payer_last, "
             + "p.currency as payer_currency, "
@@ -97,6 +97,7 @@ public final class SupabaseViewDashboardDataAccess
                 payer,
                 List.of(payer, other),
                 created,
-                row.getString("status"));
+                row.getString("status"),
+                row.getBoolean("amount_is_owed"));
     }
 }

@@ -86,8 +86,8 @@ public class SupabaseExpenseDao {
     }
     String sql = "insert into expenses "
             + "(id, description, amount, paid_by, "
-            + "other_participant_id, created_at, status) "
-            + "values (?, ?, ?, ?, ?, ?, ?)";
+            + "other_participant_id, created_at, status, amount_is_owed) "
+            + "values (?, ?, ?, ?, ?, ?, ?, ?)";
     try (Connection connection = source.getConnection();
          PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setObject(1, expense.getExpenseId());
@@ -97,6 +97,7 @@ public class SupabaseExpenseDao {
       statement.setObject(5, otherId);
       statement.setObject(6, expense.getDateCreated().atOffset(ZoneOffset.UTC));
       statement.setString(7, expense.getStatusAll());
+      statement.setBoolean(8, expense.isAmountOwed());
       if (statement.executeUpdate() != 1) {
         throw new SQLException("The expense was not inserted.");
       }
@@ -109,13 +110,13 @@ public class SupabaseExpenseDao {
    * @param expenseId the expense to update
    * @param requesterId the payer requesting the update
    * @param description the new purchase description
-   * @param amount the new total
+   * @param amount the new amount owed in USD
    * @return true if the payer's expense was updated
    * @throws SQLException if the update fails
    */
   public boolean update(UUID expenseId, UUID requesterId, String description, double amount)
           throws SQLException {
-    String sql = "update expenses set description = ?, amount = ? "
+    String sql = "update expenses set description = ?, amount = ?, amount_is_owed = true "
             + "where id = ? and paid_by = ? and other_participant_id is not null";
     try (Connection connection = source.getConnection();
          PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -178,14 +179,14 @@ public class SupabaseExpenseDao {
   }
 
   private boolean applyAction(
-      UUID notificationId, UUID participantId, String expectedStatus, boolean remove)
-      throws SQLException {
+          UUID notificationId, UUID participantId, String expectedStatus, boolean remove)
+          throws SQLException {
     String actionSql = remove
-        ? "delete from expenses e using notifications n where n.id = ? "
+            ? "delete from expenses e using notifications n where n.id = ? "
             + "and n.receiver_id = ? and n.type = 'NEW_EXPENSE_ADDED' and n.is_read = false "
             + "and e.id = (n.payload->>'expenseId')::uuid and e.paid_by = n.sender_id "
             + "and e.other_participant_id = n.receiver_id and e.status = ?"
-        : "update expenses e set status = 'confirmed' from notifications n where n.id = ? "
+            : "update expenses e set status = 'confirmed' from notifications n where n.id = ? "
             + "and n.receiver_id = ? and n.type = 'NEW_EXPENSE_ADDED' and n.is_read = false "
             + "and e.id = (n.payload->>'expenseId')::uuid and e.paid_by = n.sender_id "
             + "and e.other_participant_id = n.receiver_id and e.status = ?";
@@ -200,8 +201,8 @@ public class SupabaseExpenseDao {
           return false;
         }
         String notificationSql = remove
-            ? "update notifications set is_read = true where id = ? and receiver_id = ?"
-            : "update notifications set payload = jsonb_set(payload, "
+                ? "update notifications set is_read = true where id = ? and receiver_id = ?"
+                : "update notifications set payload = jsonb_set(payload, "
                 + "'{expenseStatus}', '\"confirmed\"'::jsonb, true) "
                 + "where id = ? and receiver_id = ?";
         try (PreparedStatement notification = connection.prepareStatement(notificationSql)) {

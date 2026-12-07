@@ -9,7 +9,7 @@ import java.util.UUID;
  *
  * @param description what the expense was for
  * @param paidBy the name of the person who paid
- * @param amount the total amount
+ * @param amount the amount owed in USD
  * @param date when the expense was created
  * @param payerCurrency currency used by the payer
  * @param otherCurrency currency used by the other participant

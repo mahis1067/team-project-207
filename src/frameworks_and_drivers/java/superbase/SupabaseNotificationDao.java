@@ -25,17 +25,17 @@ public class SupabaseNotificationDao {
 
   /** A row of the notifications table. */
   public record NotificationRow(
-      UUID id,
-      UUID senderId,
-      String type,
-      String payload,
-      UUID receiverId,
-      boolean read,
-      Instant createdAt,
-      String senderDisplayName) {
+          UUID id,
+          UUID senderId,
+          String type,
+          String payload,
+          UUID receiverId,
+          boolean read,
+          Instant createdAt,
+          String senderDisplayName) {
     public NotificationRow(
-        UUID id, UUID senderId, String type, String payload, UUID receiverId,
-        boolean read, Instant createdAt) {
+            UUID id, UUID senderId, String type, String payload, UUID receiverId,
+            boolean read, Instant createdAt) {
       this(id, senderId, type, payload, receiverId, read, createdAt, null);
     }
   }
@@ -50,12 +50,12 @@ public class SupabaseNotificationDao {
    * @throws SQLException on database error
    */
   public void send(UUID senderId, UUID receiverId, String type, String payloadJson)
-      throws SQLException {
+          throws SQLException {
     String sql =
-        "insert into notifications (sender_id, receiver_id, type, payload) "
-            + "values (?, ?, ?, ?::jsonb)";
+            "insert into notifications (sender_id, receiver_id, type, payload) "
+                    + "values (?, ?, ?, ?::jsonb)";
     try (Connection c = source.getConnection();
-        PreparedStatement ps = c.prepareStatement(sql)) {
+         PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setObject(1, senderId);
       ps.setObject(2, receiverId);
       ps.setString(3, type);
@@ -73,29 +73,34 @@ public class SupabaseNotificationDao {
    */
   public List<NotificationRow> getUnread(UUID receiverId) throws SQLException {
     String sql =
-        "select n.id, n.sender_id, n.receiver_id, n.type, "
-            + "n.payload::text as payload, n.is_read, n.created_at, "
-            + "nullif(trim(concat_ws(' ', u.first_name, u.last_name)), '') "
-            + "as sender_display_name "
-            + "from notifications n left join users u on u.id = n.sender_id "
-            + "where n.receiver_id = ? and n.is_read = false "
-            + "order by created_at, id";
+            "select n.id, n.sender_id, n.receiver_id, n.type, "
+                    + "(case when e.id is null then n.payload else n.payload || jsonb_build_object("
+                    + "'amount', case when e.amount_is_owed then e.amount else e.amount / 2 end, "
+                    + "'expenseName', e.description) end)::text as payload, n.is_read, n.created_at, "
+                    + "nullif(trim(concat_ws(' ', u.first_name, u.last_name)), '') "
+                    + "as sender_display_name "
+                    + "from notifications n left join users u on u.id = n.sender_id "
+                    + "left join expenses e on n.type = 'NEW_EXPENSE_ADDED' "
+                    + "and e.id::text = n.payload->>'expenseId' and e.paid_by = n.sender_id "
+                    + "and e.other_participant_id = n.receiver_id "
+                    + "where n.receiver_id = ? and n.is_read = false "
+                    + "order by n.created_at, n.id";
     List<NotificationRow> rows = new ArrayList<>();
     try (Connection c = source.getConnection();
-        PreparedStatement ps = c.prepareStatement(sql)) {
+         PreparedStatement ps = c.prepareStatement(sql)) {
       ps.setObject(1, receiverId);
       try (ResultSet rs = ps.executeQuery()) {
         while (rs.next()) {
           rows.add(
-              new NotificationRow(
-                  rs.getObject("id", UUID.class),
-                  rs.getObject("sender_id", UUID.class),
-                  rs.getString("type"),
-                  rs.getString("payload"),
-                  rs.getObject("receiver_id", UUID.class),
-                  rs.getBoolean("is_read"),
-                  rs.getTimestamp("created_at").toInstant(),
-                  rs.getString("sender_display_name")));
+                  new NotificationRow(
+                          rs.getObject("id", UUID.class),
+                          rs.getObject("sender_id", UUID.class),
+                          rs.getString("type"),
+                          rs.getString("payload"),
+                          rs.getObject("receiver_id", UUID.class),
+                          rs.getBoolean("is_read"),
+                          rs.getTimestamp("created_at").toInstant(),
+                          rs.getString("sender_display_name")));
         }
       }
     }
@@ -134,11 +139,11 @@ public class SupabaseNotificationDao {
     java.util.Objects.requireNonNull(notificationId, "notificationId");
     java.util.Objects.requireNonNull(receiverId, "receiverId");
     try (Connection c = source.getConnection();
-        PreparedStatement ps =
-            c.prepareStatement(
-                "update notifications set is_read = true "
-                    + "where id = ? and receiver_id = ? "
-                    + "and is_read = false")) {
+         PreparedStatement ps =
+                 c.prepareStatement(
+                         "update notifications set is_read = true "
+                                 + "where id = ? and receiver_id = ? "
+                                 + "and is_read = false")) {
       ps.setObject(1, notificationId);
       ps.setObject(2, receiverId);
       return ps.executeUpdate() == 1;

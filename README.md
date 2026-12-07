@@ -259,9 +259,11 @@ Replace the placeholders with the authorized connection
 details provided by the project team.
 
 The database schema is stored in
-[`src/superbase/schema.sql`](src/superbase/schema.sql).
-Apply the updated schema to existing databases so the `users.currency`
-column is added; existing accounts default to USD.
+[`src/frameworks_and_drivers/database/schema.sql`](src/frameworks_and_drivers/database/schema.sql).
+Apply the schema to existing databases before running the updated app. It adds
+`users.currency` (existing accounts default to USD) and `expenses.amount_is_owed`.
+The expense column lets the app read older allocations using the existing
+balance rules while storing new and edited amounts as the amount owed.
 
 On Windows PowerShell, configure the API key for the current terminal with:
 

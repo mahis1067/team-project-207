@@ -58,6 +58,7 @@ class AddIndExpenseInteractorTest {
     assertEquals(payer, savedExpense.getPayer());
     assertEquals(payer, savedExpense.getCreatedBy());
     assertEquals("pending", savedExpense.getStatusAll());
+    assertEquals(5.05, savedExpense.getAmountOwed());
     assertNotNull(savedExpense.getDateCreated());
     assertEquals(List.of(savedExpense.getExpenseId()), viewModel.getState().expenseIds());
     assertEquals("Groceries", viewModel.getState().description());
@@ -65,24 +66,46 @@ class AddIndExpenseInteractorTest {
     assertNull(viewModel.getState().errorMessage());
   }
 
-  /** Divides cents between friends only and saves one pairwise expense per friend. */
+  @Test
+  void splitsHundredDollarsBetweenPayerAndThreeFriends() {
+    controller.execute(
+            List.of(other.getUserId(), secondOther.getUserId(), thirdOther.getUserId()),
+            "Dinner", 100.00);
+
+    assertEquals(List.of(25.00, 25.00, 25.00), savedExpenses.stream()
+            .map(Expense::getAmountOwed).toList());
+  }
+
+  /** Gives each participant an equal share, distributing leftover cents in selection order. */
   @Test
   void splitsAmountEvenlyAcrossSelectedFriends() {
     controller.execute(
-        List.of(other.getUserId(), secondOther.getUserId(), thirdOther.getUserId()),
-        "Dinner",
-        10.00);
+            List.of(other.getUserId(), secondOther.getUserId(), thirdOther.getUserId()),
+            "Dinner",
+            10.02);
 
     assertEquals(3, savedExpenses.size());
-    assertEquals(3.34, savedExpenses.get(0).getAmount());
-    assertEquals(3.33, savedExpenses.get(1).getAmount());
-    assertEquals(3.33, savedExpenses.get(2).getAmount());
+    assertEquals(2.51, savedExpenses.get(0).getAmount());
+    assertEquals(2.51, savedExpenses.get(1).getAmount());
+    assertEquals(2.50, savedExpenses.get(2).getAmount());
     assertEquals(
-        10.00,
-        savedExpenses.stream().mapToDouble(Expense::getAmount).sum(),
-        0.000001);
+            7.52,
+            savedExpenses.stream().mapToDouble(Expense::getAmountOwed).sum(),
+            0.000001);
     assertEquals(3, viewModel.getState().expenseIds().size());
     assertEquals(2, savedExpenses.get(0).getParticipants().size());
+  }
+
+  @Test
+  void chargesEverySelectedFriendTheFullAmountWhenSplitIsOff() {
+    List<UUID> selected = List.of(
+            other.getUserId(), secondOther.getUserId(), thirdOther.getUserId());
+    controller.execute(selected, "Tickets", 50.00, false);
+
+    assertEquals(selected, savedExpenses.stream()
+            .map(expense -> expense.getParticipants().get(1).getUserId()).toList());
+    assertEquals(List.of(50.00, 50.00, 50.00), savedExpenses.stream()
+            .map(Expense::getAmountOwed).toList());
   }
 
   /** Rejects a split that would produce zero-cent expenses. */
