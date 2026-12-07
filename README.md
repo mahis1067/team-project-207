@@ -258,18 +258,12 @@ export EXCHANGERATE_API_KEY='YOUR_EXCHANGERATE_API_KEY'
 Replace the placeholders with the authorized connection
 details provided by the project team.
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:d7d6e5a2406846ab8e30dc869e7be2cf4936bc5b4648eaea31662baab0182a13 -->
-
 The database schema is stored in
 [`src/frameworks_and_drivers/database/schema.sql`](src/frameworks_and_drivers/database/schema.sql).
 Apply the schema to existing databases before running the updated app. It adds
 `users.currency` (existing accounts default to USD) and `expenses.amount_is_owed`.
 The expense column lets the app read older allocations using the existing
 balance rules while storing new and edited amounts as the amount owed.
-
-<!-- /coderabbit-ai-generated:v1 -->
 
 On Windows PowerShell, configure the API key for the current terminal with:
 
