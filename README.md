@@ -107,7 +107,7 @@ Java 17 and main commit `d1171fc`.
 
 | Login Screen | Sign Up Screen |
 | --- | --- |
-| ![Running login screen](docs/screenshots/login.png) | ![Running signup screen](docs/screenshots/signup.png) |
+| ![Running login screen](docs/ui/login.png) | ![Running signup screen](docs/ui/signup.png) |
 
 ### Input Validation
 
@@ -116,7 +116,7 @@ authentication fields are left empty.
 
 | Login Validation | Sign Up Validation |
 | --- | --- |
-| ![Login validation](docs/screenshots/login-validation.png) | ![Signup validation](docs/screenshots/signup-validation.png) |
+| ![Login validation](docs/ui/login_invalid.png) | ![Signup validation](docs/ui/signup_invalid.png) |
 
 The runtime verification confirmed application startup,
 navigation between the authentication screens, and
@@ -132,17 +132,17 @@ stored in the repository. They illustrate intended interfaces
 and should not be interpreted as evidence that every depicted
 workflow is fully integrated.
 
-| Login | Sign Up |
+| Login | Dashboard |
 | --- | --- |
-| ![Login UI](docs/ui/login.png) | ![Sign-up UI](docs/ui/signup.png) |
+| ![Login UI](docs/ui/login_incorrect.png) | ![Sign-up UI](docs/ui/dashboard.png) |
 
-| Dashboard | Friends |
+| Expenses | Add Expenses |
 | --- | --- |
-| ![Dashboard UI](docs/ui/dashboard.png) | ![Friends UI](docs/ui/friends.png) |
+| ![Dashboard UI](docs/ui/expenses.png) | ![Friends UI](docs/ui/make_expense.png) |
 
-| Add Expense | Notifications |
+| Friends | Notifications |
 | --- | --- |
-| ![Add expense UI](docs/ui/add-expense.png) | ![Notifications UI](docs/ui/notifications.png) |
+| ![Add expense UI](docs/ui/friends.png) | ![Notifications UI](docs/ui/notifications.png) |
 
 Additional UI design references are available in
 [`docs/ui`](docs/ui).
