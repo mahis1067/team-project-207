@@ -111,11 +111,30 @@ public class NotifExpensePaid extends Notification {
   }
 
   public String getDualCurrencyMessage(CurrencyType recipientCurrency) {
-    String amount = senderCurrency.formatAmount(
-        ExpenseFactory.convertAmount(this.amount, CurrencyType.USD, senderCurrency));
-    if (senderCurrency != recipientCurrency) amount += " / " + recipientCurrency.formatAmount(
-        ExpenseFactory.convertAmount(this.amount, CurrencyType.USD, recipientCurrency));
-    return String.format("%s paid the expense: %s (%s).", senderUsername, expenseName, amount);
+    return getDualCurrencyMessage(
+        recipientCurrency,
+        new frameworks_and_drivers.currency.ExchangeRateApiClient());
+  }
+
+  /**
+   * Formats the expense in the sender's and recipient's currencies.
+   *
+   * @param recipientCurrency the recipient's preferred currency
+   * @param ratesProvider the USD-based exchange rates
+   * @return the notification message
+   */
+  public String getDualCurrencyMessage(
+      CurrencyType recipientCurrency, ExchangeRatesProvider ratesProvider) {
+    String amountText = senderCurrency.formatAmount(
+        ExpenseFactory.convertAmount(
+            this.amount, CurrencyType.USD, senderCurrency, ratesProvider));
+    if (senderCurrency != recipientCurrency) {
+      amountText += " / " + recipientCurrency.formatAmount(
+          ExpenseFactory.convertAmount(
+              this.amount, CurrencyType.USD, recipientCurrency, ratesProvider));
+    }
+    return String.format(
+        "%s paid the expense: %s (%s).", senderUsername, expenseName, amountText);
   }
 
   /**

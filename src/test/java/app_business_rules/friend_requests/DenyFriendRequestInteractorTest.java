@@ -3,7 +3,6 @@ package app_business_rules.friend_requests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import entities.notifications.NotifFriendRequestDenied;
 import entities.users.Friendship;
 import entities.users.FriendshipStatus;
 import entities.users.User;
@@ -23,7 +22,13 @@ class DenyFriendRequestInteractorTest {
     UUID requesterId = UUID.randomUUID();
     dataAccess.friendship = pendingFriendship(userId, requesterId);
 
-    interactor.execute(new DenyFriendRequestInputData(null, userId, requesterId));
+    UUID notificationId = UUID.randomUUID();
+    interactor.execute(
+        new DenyFriendRequestInputData(notificationId, userId, requesterId));
+
+    assertEquals(notificationId, dataAccess.readNotificationId);
+    assertEquals(userId, dataAccess.readReceiverId);
+    assertNull(presenter.failureMessage);
 
     assertEquals(userId, dataAccess.deletedUserId);
     assertEquals(requesterId, dataAccess.deletedRequesterId);
@@ -37,7 +42,7 @@ class DenyFriendRequestInteractorTest {
     RecordingPresenter presenter = new RecordingPresenter();
     DenyFriendRequestInteractor interactor = new DenyFriendRequestInteractor(dataAccess, presenter);
 
-    interactor.execute(new DenyFriendRequestInputData(null, UUID.randomUUID()));
+    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), null, UUID.randomUUID()));
 
     assertNull(dataAccess.deletedUserId);
     assertEquals("User id is required.", presenter.failureMessage);
@@ -50,7 +55,7 @@ class DenyFriendRequestInteractorTest {
     RecordingPresenter presenter = new RecordingPresenter();
     DenyFriendRequestInteractor interactor = new DenyFriendRequestInteractor(dataAccess, presenter);
 
-    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), null));
+    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID(), null));
 
     assertNull(dataAccess.deletedRequesterId);
     assertEquals("Requester id is required.", presenter.failureMessage);
@@ -63,7 +68,7 @@ class DenyFriendRequestInteractorTest {
     RecordingPresenter presenter = new RecordingPresenter();
     DenyFriendRequestInteractor interactor = new DenyFriendRequestInteractor(dataAccess, presenter);
 
-    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID()));
+    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
 
     assertNull(dataAccess.deletedUserId);
     assertEquals("Friend request not found.", presenter.failureMessage);
@@ -83,14 +88,35 @@ class DenyFriendRequestInteractorTest {
 
               @Override
               public boolean deleteFriendship(UUID userId, UUID requesterId) {
-                return true;
-              }
+                  throw new AssertionError("Unexpected deletion.");
+                }
+
+                @Override
+                public boolean markRequestNotificationRead(UUID notificationId, UUID receiverId) {
+                  throw new AssertionError("Unexpected notification update.");
+                }
             },
             presenter);
 
-    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID()));
+    interactor.execute(new DenyFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
 
     assertEquals("Database unavailable.", presenter.failureMessage);
+  }
+
+  @Test
+  void executeRejectsMissingNotificationId() {
+    InMemoryDataAccess dataAccess = new InMemoryDataAccess();
+    RecordingPresenter presenter = new RecordingPresenter();
+
+    new DenyFriendRequestInteractor(dataAccess, presenter)
+        .execute(
+            new DenyFriendRequestInputData(null, UUID.randomUUID(), UUID.randomUUID()));
+
+    assertNull(dataAccess.deletedUserId);
+    assertNull(dataAccess.readNotificationId);
+    assertNull(presenter.output);
+    assertEquals(
+        "Friend request notification id is required.", presenter.failureMessage);
   }
 
   private static Friendship pendingFriendship(UUID userId, UUID requesterId) {
@@ -103,6 +129,8 @@ class DenyFriendRequestInteractorTest {
     private Friendship friendship;
     private UUID deletedUserId;
     private UUID deletedRequesterId;
+    private UUID readNotificationId;
+    private UUID readReceiverId;
 
     @Override
     public Friendship getFriendship(UUID userId, UUID requesterId) {
@@ -113,6 +141,13 @@ class DenyFriendRequestInteractorTest {
     public boolean deleteFriendship(UUID userId, UUID requesterId) {
       deletedUserId = userId;
       deletedRequesterId = requesterId;
+      return true;
+    }
+
+    @Override
+    public boolean markRequestNotificationRead(UUID notificationId, UUID receiverId) {
+      readNotificationId = notificationId;
+      readReceiverId = receiverId;
       return true;
     }
   }

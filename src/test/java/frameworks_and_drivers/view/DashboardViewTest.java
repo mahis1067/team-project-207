@@ -284,10 +284,10 @@ class DashboardViewTest {
                     new LogoutViewModel(),
                     new ViewManagerModel());
 
-            loginModel.setSuccess(UUID.randomUUID(), "jane_doe");
+            loginModel.setSuccess(
+                    UUID.randomUUID(), "jane_doe", "Jane Doe", CurrencyType.USD);
 
-            assertTrue(containsLabel(
-                    view, "Welcome back, jane_doe!"));
+            assertTrue(containsLabel(view, "Welcome back, Jane Doe!"));
         });
     }
 
@@ -307,7 +307,7 @@ class DashboardViewTest {
     }
 
     @Test
-    void addExpenseButtonSwitchesToExpense() throws Exception {
+    void addExpenseButtonRequestsAddExpenseForm() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             ViewManagerModel manager = new ViewManagerModel();
             manager.setActiveView(ViewNames.DASHBOARD);
@@ -316,11 +316,20 @@ class DashboardViewTest {
                     new LogoutViewModel(),
                     manager);
 
+            AtomicInteger requests = new AtomicInteger();
+            manager.addPropertyChangeListener(event -> {
+                if (ViewManagerModel.ADD_EXPENSE_REQUESTED.equals(
+                        event.getPropertyName())) {
+                    requests.incrementAndGet();
+                }
+            });
+
             JButton button = findButton(view, "+ Add expense");
             assertNotNull(button);
             button.doClick();
 
-            assertEquals(ViewNames.EXPENSE, manager.getActiveView());
+            assertEquals(1, requests.get());
+            assertEquals(ViewNames.DASHBOARD, manager.getActiveView());
         });
     }
 

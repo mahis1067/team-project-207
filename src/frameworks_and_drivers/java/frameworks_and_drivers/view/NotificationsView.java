@@ -115,8 +115,7 @@ public class NotificationsView extends JPanel {
   private static JComponent taggedMessage(String type, String message) {
     JPanel content = verticalPanel();
     content.add(Theme.tag(type, Theme.CARD_BORDER, Theme.MUTED));
-    JLabel text = Theme.label(message, Theme.BODY, Theme.TEXT);
-    text.putClientProperty("html.disable", Boolean.TRUE);
+    JLabel text = plainMessage(message);
     content.add(text);
     return content;
   }
@@ -216,7 +215,7 @@ public class NotificationsView extends JPanel {
     JPanel card = Theme.card();
     card.setLayout(new BorderLayout(Theme.PAD, 0));
     card.add(pillHolder, BorderLayout.WEST);
-    card.add(html(message), BorderLayout.CENTER);
+    card.add(plainMessage(message), BorderLayout.CENTER);
     addCard(earlierCards, card);
     earlierLabel.setVisible(true);
   }
@@ -473,6 +472,14 @@ public class NotificationsView extends JPanel {
     panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
     panel.setOpaque(false);
     return panel;
+  }
+
+  /** Displays notification messages without interpreting HTML. */
+  private static JLabel plainMessage(String message) {
+    JLabel label = Theme.label("", Theme.BODY, Theme.TEXT);
+    label.putClientProperty("html.disable", Boolean.TRUE);
+    label.setText(message);
+    return label;
   }
 
   private static JLabel html(String text) {

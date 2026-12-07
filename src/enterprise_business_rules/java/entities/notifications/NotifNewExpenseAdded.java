@@ -131,12 +131,27 @@ public class NotifNewExpenseAdded extends Notification {
   }
 
   public String getDualCurrencyMessage(CurrencyType recipientCurrency) {
-    String amountText =
-        senderCurrency.formatAmount(
-            ExpenseFactory.convertAmount(amount, CurrencyType.USD, senderCurrency));
+    return getDualCurrencyMessage(
+        recipientCurrency,
+        new frameworks_and_drivers.currency.ExchangeRateApiClient());
+  }
+
+  /**
+   * Formats the expense in the sender's and recipient's currencies.
+   *
+   * @param recipientCurrency the recipient's preferred currency
+   * @param ratesProvider the USD-based exchange rates
+   * @return the notification message
+   */
+  public String getDualCurrencyMessage(
+      CurrencyType recipientCurrency, ExchangeRatesProvider ratesProvider) {
+    String amountText = senderCurrency.formatAmount(
+        ExpenseFactory.convertAmount(
+            amount, CurrencyType.USD, senderCurrency, ratesProvider));
     if (senderCurrency != recipientCurrency) {
       amountText += " / " + recipientCurrency.formatAmount(
-          ExpenseFactory.convertAmount(amount, CurrencyType.USD, recipientCurrency));
+          ExpenseFactory.convertAmount(
+              amount, CurrencyType.USD, recipientCurrency, ratesProvider));
     }
     return String.format(
         "%s added an expense: %s (%s).", senderUsername, expenseName, amountText);
