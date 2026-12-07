@@ -5,6 +5,8 @@ import app_business_rules.logout.SessionState;
 import entities.expenses.Expense;
 import entities.expenses.ExpenseDetails;
 import entities.expenses.ExpenseFactory;
+import entities.expenses.ExchangeRatesProvider;
+import frameworks_and_drivers.currency.ExchangeRateApiClient;
 import entities.users.User;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -24,6 +26,7 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
   private final AddIndExpenseDataAccessInterface dataAccess;
   private final AddIndExpenseOutputBoundary presenter;
   private final NotificationEventGateway notifications;
+  private final ExchangeRatesProvider ratesProvider;
 
   /**
    * Creates the expense interactor.
@@ -52,10 +55,29 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
       SessionState session,
       AddIndExpenseOutputBoundary presenter,
       NotificationEventGateway notifications) {
+    this(dataAccess, session, presenter, notifications, new ExchangeRateApiClient());
+  }
+
+  /**
+   * Creates the interactor with a supplied exchange-rate provider.
+   *
+   * @param dataAccess expense persistence
+   * @param session current session
+   * @param presenter output boundary
+   * @param notifications notification gateway
+   * @param ratesProvider USD-based exchange rates
+   */
+  public AddIndExpenseInteractor(
+      AddIndExpenseDataAccessInterface dataAccess,
+      SessionState session,
+      AddIndExpenseOutputBoundary presenter,
+      NotificationEventGateway notifications,
+      ExchangeRatesProvider ratesProvider) {
     this.dataAccess = dataAccess;
     this.session = session;
     this.presenter = presenter;
     this.notifications = notifications;
+    this.ratesProvider = java.util.Objects.requireNonNull(ratesProvider);
   }
 
   @Override
@@ -130,7 +152,8 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
                     payer,
                     List.of(payer, otherParticipant),
                     dateCreated,
-                    "pending"));
+                      "pending"),
+                  ratesProvider);
         if (expense.getAmount() <= 0) {
           presenter.prepareFailView(
               "The share is too small to represent in USD; increase the amount and try again.");
