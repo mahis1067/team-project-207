@@ -64,6 +64,10 @@ public class UpdateIndExpenseInteractor implements UpdateIndExpenseInputBoundary
       }
       double amountUsd =
           ExpenseFactory.convertAmount(amount, payer.getCurrencyType(), CurrencyType.USD);
+      if (amountUsd <= 0 || amountUsd > MAX_AMOUNT) {
+        presenter.prepareFailView("The amount owed is outside the supported range in USD.");
+        return;
+      }
       updated = dataAccess.updateExpense(
               input.expenseId(), payerId, description, amountUsd);
     } catch (IllegalStateException exception) {

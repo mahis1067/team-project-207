@@ -8,7 +8,7 @@ import java.util.UUID;
  *
  * @param expenseIds the unique identifiers of the generated expenses
  * @param description what the purchase was for
- * @param amount the total purchase amount
+ * @param amount the entered amount in the payer's currency
  */
 public record AddIndExpenseOutputData(
         List<UUID> expenseIds,

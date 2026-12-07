@@ -15,6 +15,7 @@ public class Expense {
   private UUID expenseId;
   private String description;
   private double amount;
+  private final boolean amountIsOwed;
   private User createdBy;
   private User payer;
   private List<User> participants;
@@ -43,6 +44,15 @@ public class Expense {
           LocalDateTime dateCreated,
           String statusAll) {
 
+    this(expenseId, description, amount, createdBy, payer, participants, dateCreated,
+            statusAll, false);
+  }
+
+  /** Creates an expense with either a purchase total or an already calculated share in USD. */
+  public Expense(UUID expenseId, String description, double amount, User createdBy, User payer,
+                 List<User> participants, LocalDateTime dateCreated, String statusAll,
+                 boolean amountIsOwed) {
+    this.amountIsOwed = amountIsOwed;
     this.expenseId = expenseId;
     this.description = description;
     this.amount = amount;
@@ -72,12 +82,22 @@ public class Expense {
   }
 
   /**
-   * Returns the purchase amount in USD.
+   * Returns the recorded amount in USD.
    *
-   * @return the total purchase amount in USD
+   * @return the amount as recorded, either a total or a share
    */
   public double getAmount() {
     return amount;
+  }
+
+  /** Returns whether the recorded amount is already the share owed. */
+  public boolean isAmountOwed() {
+    return amountIsOwed;
+  }
+
+  /** Returns the amount owed per participant other than the payer, in USD. */
+  public double getAmountOwed() {
+    return amountIsOwed || participants.isEmpty() ? amount : amount / participants.size();
   }
 
   /**
@@ -88,7 +108,7 @@ public class Expense {
    * @return the converted amount rounded to cents
    */
   public double getAmountInCurrency(
-      CurrencyType currency, ExchangeRatesProvider ratesProvider) {
+          CurrencyType currency, ExchangeRatesProvider ratesProvider) {
     return ExpenseFactory.convertAmount(amount, CurrencyType.USD, currency, ratesProvider);
   }
 

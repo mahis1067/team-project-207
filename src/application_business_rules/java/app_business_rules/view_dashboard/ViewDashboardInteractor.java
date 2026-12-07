@@ -65,7 +65,7 @@ public final class ViewDashboardInteractor
             if (isSettled(expense) || people.isEmpty()) {
                 continue;
             }
-            double share = expense.getAmount() / people.size();
+            double share = expense.getAmount();
             User payer = expense.getPayer();
 
             if (payer.getUserId().equals(me)) {
@@ -102,7 +102,7 @@ public final class ViewDashboardInteractor
                             .filter(person -> !person.getUserId().equals(payer.getUserId()))
                             .findFirst().orElse(payer);
                     return new RecentExpense(expense.getDescription(),
-                            nameOf(payer, me), expense.getAmount(), expense.getDateCreated(),
+                            nameOf(payer, me), expense.getAmountOwed(), expense.getDateCreated(),
                             payer.getCurrencyType(), other.getCurrencyType());
                 })
                 .toList();
@@ -119,7 +119,7 @@ public final class ViewDashboardInteractor
                             .filter(person -> !person.getUserId().equals(payer.getUserId()))
                             .findFirst().orElse(payer);
                     return new RecentExpense(expense.getDescription(),
-                            nameOf(payer, me), expense.getAmount(), expense.getDateCreated(),
+                            nameOf(payer, me), expense.getAmountOwed(), expense.getDateCreated(),
                             payer.getCurrencyType(), other.getCurrencyType());
                 })
                 .toList();
@@ -135,7 +135,7 @@ public final class ViewDashboardInteractor
                             .filter(person -> !person.getUserId().equals(payer.getUserId()))
                             .findFirst().orElse(payer);
                     return new RecentExpense(expense.getDescription(),
-                            nameOf(payer, me), expense.getAmount(), expense.getDateCreated(),
+                            nameOf(payer, me), expense.getAmountOwed(), expense.getDateCreated(),
                             payer.getCurrencyType(), other.getCurrencyType(),
                             expense.getExpenseId(), other.getUserId(), expense.getStatusAll(),
                             nameOf(other, me));

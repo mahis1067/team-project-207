@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Handles splitting an expense across one-to-one expenses. */
+/** Records one amount owed per selected friend. */
 public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
 
   private static final double MAX_AMOUNT = 9_999_999_999.99;
@@ -33,9 +33,9 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
    * @param presenter receives the result of the request
    */
   public AddIndExpenseInteractor(
-      AddIndExpenseDataAccessInterface dataAccess,
-      SessionState session,
-      AddIndExpenseOutputBoundary presenter) {
+          AddIndExpenseDataAccessInterface dataAccess,
+          SessionState session,
+          AddIndExpenseOutputBoundary presenter) {
     this(dataAccess, session, presenter, null);
   }
 
@@ -48,10 +48,10 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
    * @param notifications notification event gateway
    */
   public AddIndExpenseInteractor(
-      AddIndExpenseDataAccessInterface dataAccess,
-      SessionState session,
-      AddIndExpenseOutputBoundary presenter,
-      NotificationEventGateway notifications) {
+          AddIndExpenseDataAccessInterface dataAccess,
+          SessionState session,
+          AddIndExpenseOutputBoundary presenter,
+          NotificationEventGateway notifications) {
     this.dataAccess = dataAccess;
     this.session = session;
     this.presenter = presenter;
@@ -66,8 +66,8 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
       return;
     }
     if (input == null
-        || input.otherParticipantIds() == null
-        || input.otherParticipantIds().isEmpty()) {
+            || input.otherParticipantIds() == null
+            || input.otherParticipantIds().isEmpty()) {
       presenter.prepareFailView("Choose at least one friend.");
       return;
     }
@@ -96,8 +96,10 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
       return;
     }
     long totalCents = BigDecimal.valueOf(amount).movePointRight(2).longValueExact();
-    long centsPerFriend = totalCents / otherParticipantIds.size();
-    long remainingCents = totalCents % otherParticipantIds.size();
+    // The payer takes one share. Give leftover cents to the first selected friends.
+    long participantCount = otherParticipantIds.size() + 1L;
+    long centsPerFriend = input.split() ? totalCents / participantCount : totalCents;
+    long remainingCents = input.split() ? totalCents % participantCount : 0;
     if (centsPerFriend == 0) {
       presenter.prepareFailView("The amount is too small to split among the selected friends.");
       return;
@@ -121,19 +123,19 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
         long shareCents = centsPerFriend + (i < remainingCents ? 1 : 0);
         double shareAmount = BigDecimal.valueOf(shareCents, 2).doubleValue();
         Expense expense =
-            ExpenseFactory.create(
-                new ExpenseDetails(
-                    UUID.randomUUID(),
-                    description,
-                    shareAmount,
-                    payer,
-                    payer,
-                    List.of(payer, otherParticipant),
-                    dateCreated,
-                    "pending"));
+                ExpenseFactory.createWithAmountOwed(
+                        new ExpenseDetails(
+                                UUID.randomUUID(),
+                                description,
+                                shareAmount,
+                                payer,
+                                payer,
+                                List.of(payer, otherParticipant),
+                                dateCreated,
+                                "pending"));
         if (expense.getAmount() <= 0) {
           presenter.prepareFailView(
-              "The share is too small to represent in USD; increase the amount and try again.");
+                  "The share is too small to represent in USD; increase the amount and try again.");
           return;
         }
         expenses.add(expense);
@@ -141,12 +143,12 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
       dataAccess.saveExpenses(expenses);
     } catch (IllegalStateException exception) {
       java.util.logging.Logger.getLogger(AddIndExpenseInteractor.class.getName())
-          .log(java.util.logging.Level.SEVERE, "Expense creation failed.", exception);
+              .log(java.util.logging.Level.SEVERE, "Expense creation failed.", exception);
       String errorMessage = exception.getMessage();
       presenter.prepareFailView(
-          errorMessage != null && errorMessage.contains("EXCHANGERATE_API_KEY")
-              ? errorMessage
-              : "Unable to save the expense.");
+              errorMessage != null && errorMessage.contains("EXCHANGERATE_API_KEY")
+                      ? errorMessage
+                      : "Unable to save the expense.");
       return;
     }
     if (notifications != null) {
@@ -156,15 +158,15 @@ public class AddIndExpenseInteractor implements AddIndExpenseInputBoundary {
         } catch (RuntimeException notificationFailure) {
           // Expense was saved; notification delivery is best-effort.
           java.util.logging.Logger.getLogger(AddIndExpenseInteractor.class.getName())
-              .log(
-                  java.util.logging.Level.WARNING,
-                  "Expense saved, but notification publishing failed.",
-                  notificationFailure);
+                  .log(
+                          java.util.logging.Level.WARNING,
+                          "Expense saved, but notification publishing failed.",
+                          notificationFailure);
         }
       }
     }
     presenter.prepareSuccessView(
-        new AddIndExpenseOutputData(
-            expenses.stream().map(Expense::getExpenseId).toList(), description, amount));
+            new AddIndExpenseOutputData(
+                    expenses.stream().map(Expense::getExpenseId).toList(), description, amount));
   }
 }

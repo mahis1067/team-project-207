@@ -85,7 +85,7 @@ class ExpenseDataAccessTest {
       setup.execute("create table expenses (id uuid primary key, description text not null, "
               + "amount numeric(12,2) not null, created_at timestamp with time zone not null, "
               + "paid_by uuid references users, "
-              + "other_participant_id uuid references users, status text not null)");
+              + "other_participant_id uuid references users, status text not null, amount_is_owed boolean)");
       setup.execute("create table notifications (id uuid primary key, payload text not null)");
       insertUser(fixture, payerId, "payer");
       insertUser(fixture, other, "other");
@@ -99,7 +99,7 @@ class ExpenseDataAccessTest {
       session.setCurrentUserId(payerId);
       AddIndExpensePresenter presenter = new AddIndExpensePresenter(viewModel);
       AddIndExpenseInteractor interactor =
-            new AddIndExpenseInteractor(dataAccess, session, presenter);
+              new AddIndExpenseInteractor(dataAccess, session, presenter);
       AddIndExpenseController controller = new AddIndExpenseController(interactor);
       controller.execute(List.of(other), "Tea", 3.10);
       UUID expenseId = viewModel.getState().expenseIds().get(0);
@@ -157,7 +157,7 @@ class ExpenseDataAccessTest {
       setup.execute("create table expenses (id uuid primary key, description text not null, "
               + "amount numeric(12,2) not null, created_at timestamp with time zone not null, "
               + "paid_by uuid references users, "
-              + "other_participant_id uuid references users, status text not null)");
+              + "other_participant_id uuid references users, status text not null, amount_is_owed boolean)");
       insertUser(fixture, payerId, "payer");
       insertUser(fixture, firstFriendId, "first");
       insertUser(fixture, secondFriendId, "second");
@@ -168,23 +168,23 @@ class ExpenseDataAccessTest {
 
       ExpenseDataAccess dataAccess = new ExpenseDataAccess(source);
       List<UUID> friendIds =
-          new SupabaseFriendshipDao(source).findFriends(payerId).stream()
-              .map(User::getUserId)
-              .toList();
+              new SupabaseFriendshipDao(source).findFriends(payerId).stream()
+                      .map(User::getUserId)
+                      .toList();
       assertEquals(Set.of(firstFriendId, secondFriendId), new HashSet<>(friendIds));
       AddIndExpenseViewModel viewModel = new AddIndExpenseViewModel();
       InMemorySessionState session = new InMemorySessionState();
       session.setCurrentUserId(payerId);
       AddIndExpensePresenter presenter = new AddIndExpensePresenter(viewModel);
       AddIndExpenseController controller =
-          new AddIndExpenseController(
-              new AddIndExpenseInteractor(dataAccess, session, presenter));
+              new AddIndExpenseController(
+                      new AddIndExpenseInteractor(dataAccess, session, presenter));
       controller.execute(friendIds, "Dinner", 10.01);
 
       assertEquals(2, viewModel.getState().expenseIds().size());
       try (ResultSet result =
-          setup.executeQuery(
-              "select paid_by, other_participant_id, amount, status from expenses")) {
+                   setup.executeQuery(
+                           "select paid_by, other_participant_id, amount, status from expenses")) {
         BigDecimal total = BigDecimal.ZERO;
         Set<UUID> expenseFriendIds = new HashSet<>();
         int rows = 0;
@@ -197,7 +197,7 @@ class ExpenseDataAccessTest {
         }
         assertEquals(2, rows);
         assertEquals(Set.of(firstFriendId, secondFriendId), expenseFriendIds);
-        assertEquals(new BigDecimal("10.01"), total);
+        assertEquals(new BigDecimal("6.68"), total);
       }
     }
   }
@@ -213,7 +213,7 @@ class ExpenseDataAccessTest {
   }
 
   private void insertFriendship(
-      Connection connection, UUID requestedBy, UUID sentTo, String status) throws SQLException {
+          Connection connection, UUID requestedBy, UUID sentTo, String status) throws SQLException {
     String sql = "insert into friendships values (?, ?, ?, ?)";
     try (PreparedStatement insert = connection.prepareStatement(sql)) {
       insert.setObject(1, UUID.randomUUID());

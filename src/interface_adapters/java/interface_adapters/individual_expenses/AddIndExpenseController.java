@@ -5,7 +5,7 @@ import app_business_rules.individual_expenses.AddIndExpenseInputData;
 import java.util.List;
 import java.util.UUID;
 
-/** Passes requests for splitting an expense across friends to the use case. */
+/** Passes requests for recording expenses with friends to the use case. */
 public class AddIndExpenseController {
 
   private final AddIndExpenseInputBoundary interactor;
@@ -30,7 +30,13 @@ public class AddIndExpenseController {
           List<UUID> otherParticipantIds,
           String description,
           double amount) {
+    execute(otherParticipantIds, description, amount, true);
+  }
+
+  /** Submits an expense with the selected split option. */
+  public void execute(List<UUID> otherParticipantIds, String description,
+                      double amount, boolean split) {
     interactor.execute(new AddIndExpenseInputData(
-            otherParticipantIds, description, amount));
+            otherParticipantIds, description, amount, split));
   }
 }

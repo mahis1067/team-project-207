@@ -20,7 +20,7 @@ public interface UpdateIndExpenseDataAccessInterface {
    * @param expenseId the unique identifier of the expense
    * @param requesterId the user requesting the change
    * @param description what the purchase was for
-   * @param amount the total purchase amount
+   * @param amount the amount owed in USD
    * @return true if the signed-in payer's expense was updated
    */
   boolean updateExpense(UUID expenseId, UUID requesterId, String description, double amount);

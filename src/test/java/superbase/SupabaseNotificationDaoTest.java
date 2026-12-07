@@ -79,7 +79,7 @@ class SupabaseNotificationDaoTest {
 
     assertTrue(jdbc.sql.contains("receiver_id = ?"));
     assertTrue(jdbc.sql.contains("is_read = false"));
-    assertTrue(jdbc.sql.contains("order by created_at, id"));
+    assertTrue(jdbc.sql.contains("order by n.created_at, n.id"));
     assertEquals(RECEIVER, jdbc.parameters.get(1));
     assertTrue(jdbc.resultSetClosed);
     assertTrue(jdbc.statementClosed);
@@ -134,9 +134,9 @@ class SupabaseNotificationDaoTest {
     jdbc.failure = new SQLException("Simulated JDBC failure");
 
     SQLException thrown =
-        assertThrows(
-            SQLException.class,
-            () -> jdbc.dao().send(SENDER, RECEIVER, "NEW_FRIEND_REQUEST", "{}"));
+            assertThrows(
+                    SQLException.class,
+                    () -> jdbc.dao().send(SENDER, RECEIVER, "NEW_FRIEND_REQUEST", "{}"));
 
     assertEquals("Simulated JDBC failure", thrown.getMessage());
     assertTrue(jdbc.statementClosed);
@@ -161,7 +161,7 @@ class SupabaseNotificationDaoTest {
     jdbc.failure = new SQLException("Update failed.");
 
     SQLException thrown =
-        assertThrows(SQLException.class, () -> jdbc.dao().markRead(NOTIFICATION, RECEIVER));
+            assertThrows(SQLException.class, () -> jdbc.dao().markRead(NOTIFICATION, RECEIVER));
 
     assertEquals("Update failed.", thrown.getMessage());
     assertTrue(jdbc.statementClosed);
@@ -179,22 +179,22 @@ class SupabaseNotificationDaoTest {
     Instant secondTime = Instant.parse("2026-11-26T12:31:00Z");
 
     jdbc.rows.add(
-        notificationRow(
-            firstId, "NEW_FRIEND_REQUEST", "{\"senderUsername\":\"alice\"}", firstTime));
+            notificationRow(
+                    firstId, "NEW_FRIEND_REQUEST", "{\"senderUsername\":\"alice\"}", firstTime));
 
     jdbc.rows.add(
-        notificationRow(
-            secondId, "FRIEND_REQUEST_DENIED", "{\"senderUsername\":\"bob\"}", secondTime));
+            notificationRow(
+                    secondId, "FRIEND_REQUEST_DENIED", "{\"senderUsername\":\"bob\"}", secondTime));
 
     List<Notification> notifications = jdbc.dao().getUnreadNotifications(RECEIVER);
 
     assertEquals(2, notifications.size());
 
     NotifNewFriendRequest first =
-        assertInstanceOf(NotifNewFriendRequest.class, notifications.get(0));
+            assertInstanceOf(NotifNewFriendRequest.class, notifications.get(0));
 
     NotifFriendRequestDenied second =
-        assertInstanceOf(NotifFriendRequestDenied.class, notifications.get(1));
+            assertInstanceOf(NotifFriendRequestDenied.class, notifications.get(1));
 
     assertEquals(firstId, first.getId());
     assertEquals(secondId, second.getId());
@@ -214,7 +214,7 @@ class SupabaseNotificationDaoTest {
 
     assertEquals(RECEIVER, jdbc.parameters.get(1));
     assertTrue(jdbc.sql.contains("is_read = false"));
-    assertTrue(jdbc.sql.contains("order by created_at, id"));
+    assertTrue(jdbc.sql.contains("order by n.created_at, n.id"));
 
     assertTrue(jdbc.resultSetClosed);
     assertTrue(jdbc.statementClosed);
@@ -251,7 +251,7 @@ class SupabaseNotificationDaoTest {
     jdbc.failure = new SQLException("Inbox read failed.");
 
     SQLException thrown =
-        assertThrows(SQLException.class, () -> jdbc.dao().getUnreadNotifications(RECEIVER));
+            assertThrows(SQLException.class, () -> jdbc.dao().getUnreadNotifications(RECEIVER));
 
     assertSame(jdbc.failure, thrown);
     assertTrue(jdbc.statementClosed);
@@ -268,7 +268,7 @@ class SupabaseNotificationDaoTest {
   }
 
   private static Map<String, Object> notificationRow(
-      UUID id, String type, String payload, Instant createdAt) {
+          UUID id, String type, String payload, Instant createdAt) {
     Map<String, Object> row = new HashMap<>();
 
     row.put("id", id);
@@ -297,83 +297,83 @@ class SupabaseNotificationDaoTest {
 
     SupabaseNotificationDao dao() {
       PostgresDataSource source =
-          new PostgresDataSource() {
-            @Override
-            public Connection getConnection() {
-              connectionOpened = true;
-              return connection();
-            }
-          };
+              new PostgresDataSource() {
+                @Override
+                public Connection getConnection() {
+                  connectionOpened = true;
+                  return connection();
+                }
+              };
       return new SupabaseNotificationDao(source);
     }
 
     Connection connection() {
       return proxy(
-          Connection.class,
-          (proxy, method, args) -> {
-            return switch (method.getName()) {
-              case "prepareStatement" -> {
-                sql = (String) args[0];
-                yield statement();
-              }
-              case "close" -> {
-                connectionClosed = true;
-                yield null;
-              }
-              case "isClosed" -> connectionClosed;
-              default -> unsupported(method.getName());
-            };
-          });
+              Connection.class,
+              (proxy, method, args) -> {
+                return switch (method.getName()) {
+                  case "prepareStatement" -> {
+                    sql = (String) args[0];
+                    yield statement();
+                  }
+                  case "close" -> {
+                    connectionClosed = true;
+                    yield null;
+                  }
+                  case "isClosed" -> connectionClosed;
+                  default -> unsupported(method.getName());
+                };
+              });
     }
 
     PreparedStatement statement() {
       return proxy(
-          PreparedStatement.class,
-          (proxy, method, args) -> {
-            return switch (method.getName()) {
-              case "setObject", "setString" -> {
-                parameters.put((Integer) args[0], args[1]);
-                yield null;
-              }
-              case "executeUpdate" -> {
-                updateCalls++;
-                if (failure != null) {
-                  throw failure;
-                }
-                yield updatedRows;
-              }
-              case "executeQuery" -> {
-                if (failure != null) {
-                  throw failure;
-                }
-                yield resultSet();
-              }
-              case "close" -> {
-                statementClosed = true;
-                yield null;
-              }
-              case "isClosed" -> statementClosed;
-              default -> unsupported(method.getName());
-            };
-          });
+              PreparedStatement.class,
+              (proxy, method, args) -> {
+                return switch (method.getName()) {
+                  case "setObject", "setString" -> {
+                    parameters.put((Integer) args[0], args[1]);
+                    yield null;
+                  }
+                  case "executeUpdate" -> {
+                    updateCalls++;
+                    if (failure != null) {
+                      throw failure;
+                    }
+                    yield updatedRows;
+                  }
+                  case "executeQuery" -> {
+                    if (failure != null) {
+                      throw failure;
+                    }
+                    yield resultSet();
+                  }
+                  case "close" -> {
+                    statementClosed = true;
+                    yield null;
+                  }
+                  case "isClosed" -> statementClosed;
+                  default -> unsupported(method.getName());
+                };
+              });
     }
 
     ResultSet resultSet() {
       return proxy(
-          ResultSet.class,
-          (proxy, method, args) -> {
-            return switch (method.getName()) {
-              case "next" -> ++rowIndex < rows.size();
-              case "getObject", "getString", "getBoolean", "getTimestamp" -> rows.get(rowIndex)
-                  .get((String) args[0]);
-              case "close" -> {
-                resultSetClosed = true;
-                yield null;
-              }
-              case "isClosed" -> resultSetClosed;
-              default -> unsupported(method.getName());
-            };
-          });
+              ResultSet.class,
+              (proxy, method, args) -> {
+                return switch (method.getName()) {
+                  case "next" -> ++rowIndex < rows.size();
+                  case "getObject", "getString", "getBoolean", "getTimestamp" -> rows.get(rowIndex)
+                          .get((String) args[0]);
+                  case "close" -> {
+                    resultSetClosed = true;
+                    yield null;
+                  }
+                  case "isClosed" -> resultSetClosed;
+                  default -> unsupported(method.getName());
+                };
+              });
     }
 
     private static Object unsupported(String method) {

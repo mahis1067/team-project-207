@@ -7,7 +7,7 @@ import java.util.UUID;
  *
  * @param expenseId the unique identifier of the expense
  * @param description what the purchase was for
- * @param amount the total purchase amount
+ * @param amount the amount owed by the friend
  */
 public record UpdateIndExpenseOutputData(
         UUID expenseId,

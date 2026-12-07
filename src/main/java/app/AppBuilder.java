@@ -2,6 +2,7 @@ package app;
 
 import app_business_rules.individual_expenses.AddIndExpenseInteractor;
 import app_business_rules.individual_expenses.RemoveIndExpenseInteractor;
+import app_business_rules.individual_expenses.UpdateIndExpenseInteractor;
 import app_business_rules.friend_requests.AcceptFriendRequestInteractor;
 import app_business_rules.friend_requests.DenyFriendRequestInteractor;
 import app_business_rules.friend_requests.SendFriendRequestInteractor;
@@ -28,6 +29,9 @@ import interface_adapters.individual_expenses.AddIndExpenseViewModel;
 import interface_adapters.individual_expenses.RemoveIndExpenseController;
 import interface_adapters.individual_expenses.RemoveIndExpensePresenter;
 import interface_adapters.individual_expenses.RemoveIndExpenseViewModel;
+import interface_adapters.individual_expenses.UpdateIndExpenseController;
+import interface_adapters.individual_expenses.UpdateIndExpensePresenter;
+import interface_adapters.individual_expenses.UpdateIndExpenseViewModel;
 import interface_adapters.friend_requests.AcceptFriendRequestController;
 import interface_adapters.friend_requests.AcceptFriendRequestPresenter;
 import interface_adapters.friend_requests.AcceptFriendRequestViewModel;
@@ -115,11 +119,11 @@ public class AppBuilder {
   private final LoadFriendsViewModel loadFriendsViewModel = new LoadFriendsViewModel();
 
   private final SendFriendRequestViewModel sendFriendRequestViewModel =
-      new SendFriendRequestViewModel();
+          new SendFriendRequestViewModel();
   private final AcceptFriendRequestViewModel acceptFriendRequestViewModel =
-      new AcceptFriendRequestViewModel();
+          new AcceptFriendRequestViewModel();
   private final DenyFriendRequestViewModel denyFriendRequestViewModel =
-      new DenyFriendRequestViewModel();
+          new DenyFriendRequestViewModel();
 
   /** Remembers who is logged in, shared by login and logout. */
   private final SessionState sessionState = new InMemorySessionState();
@@ -226,26 +230,26 @@ public class AppBuilder {
     SupabaseAuthDataAccess authDataAccess = new SupabaseAuthDataAccess(new SupabaseUserDao(source));
     PasswordHasher hasher = new Pbkdf2PasswordHasher();
     RefreshInputBoundary refresh =
-        new RefreshInteractor(
-            new SupabaseRefreshDataAccess(source), new RefreshPresenter(new RefreshViewModel()));
+            new RefreshInteractor(
+                    new SupabaseRefreshDataAccess(source), new RefreshPresenter(new RefreshViewModel()));
 
     loginView.setLoginController(
-        new LoginController(
-            new LoginInteractor(
-                authDataAccess,
-                new LoginPresenter(loginViewModel),
-                hasher,
-                refresh,
-                sessionState)));
+            new LoginController(
+                    new LoginInteractor(
+                            authDataAccess,
+                            new LoginPresenter(loginViewModel),
+                            hasher,
+                            refresh,
+                            sessionState)));
 
     signupView.setSignUpController(
-        new SignUpController(
-            new SignUpInteractor(
-                authDataAccess, new SignUpPresenter(signUpViewModel), hasher, refresh)));
+            new SignUpController(
+                    new SignUpInteractor(
+                            authDataAccess, new SignUpPresenter(signUpViewModel), hasher, refresh)));
 
     dashboardView.setLogoutController(
-        new LogoutController(
-            new LogoutInteractor(sessionState, new LogoutPresenter(logoutViewModel))));
+            new LogoutController(
+                    new LogoutInteractor(sessionState, new LogoutPresenter(logoutViewModel))));
     return this;
   }
 
@@ -264,12 +268,12 @@ public class AppBuilder {
       SupabaseNotificationDao dao = new SupabaseNotificationDao(new PostgresDataSource());
 
       notificationLoadingCoordinator =
-          new NotificationLoadingCoordinator(
-              notificationsView,
-              viewManagerModel,
-              sessionState,
-              new SupabaseLoadNotificationsDataAccess(dao),
-              loginViewModel::getCurrencyType);
+              new NotificationLoadingCoordinator(
+                      notificationsView,
+                      viewManagerModel,
+                      sessionState,
+                      new SupabaseLoadNotificationsDataAccess(dao),
+                      loginViewModel::getCurrencyType);
     }
     notificationsView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
     notificationsView.setRefreshAction(notificationLoadingCoordinator::reload);
@@ -285,29 +289,29 @@ public class AppBuilder {
   public AppBuilder addFriendRequestUseCases() {
     PostgresDataSource source = new PostgresDataSource();
     SupabaseNotificationEventGateway notificationGateway =
-        new SupabaseNotificationEventGateway(source);
+            new SupabaseNotificationEventGateway(source);
 
     friendsView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
     friendsView.setSendFriendRequest(
-        new SendFriendRequestController(
-            new SendFriendRequestInteractor(
-                new SupabaseSendFriendRequestDataAccess(source),
-                new SendFriendRequestPresenter(sendFriendRequestViewModel),
-                notificationGateway)),
-        sendFriendRequestViewModel);
+            new SendFriendRequestController(
+                    new SendFriendRequestInteractor(
+                            new SupabaseSendFriendRequestDataAccess(source),
+                            new SendFriendRequestPresenter(sendFriendRequestViewModel),
+                            notificationGateway)),
+            sendFriendRequestViewModel);
 
     notificationsView.setFriendRequestActions(
-        new AcceptFriendRequestController(
-            new AcceptFriendRequestInteractor(
-                new SupabaseAcceptFriendRequestDataAccess(source),
-                new AcceptFriendRequestPresenter(acceptFriendRequestViewModel))),
-        acceptFriendRequestViewModel,
-        new DenyFriendRequestController(
-            new DenyFriendRequestInteractor(
-                new SupabaseDenyFriendRequestDataAccess(source),
-                new DenyFriendRequestPresenter(denyFriendRequestViewModel),
-                notificationGateway)),
-        denyFriendRequestViewModel);
+            new AcceptFriendRequestController(
+                    new AcceptFriendRequestInteractor(
+                            new SupabaseAcceptFriendRequestDataAccess(source),
+                            new AcceptFriendRequestPresenter(acceptFriendRequestViewModel))),
+            acceptFriendRequestViewModel,
+            new DenyFriendRequestController(
+                    new DenyFriendRequestInteractor(
+                            new SupabaseDenyFriendRequestDataAccess(source),
+                            new DenyFriendRequestPresenter(denyFriendRequestViewModel),
+                            notificationGateway)),
+            denyFriendRequestViewModel);
     return this;
   }
 
@@ -323,45 +327,52 @@ public class AppBuilder {
     SupabaseNotificationEventGateway events = new SupabaseNotificationEventGateway(source);
 
     LoadFriendsController loadFriendsController =
-        new LoadFriendsController(
-            new LoadFriendsInteractor(
-                new SupabaseLoadFriendsDataAccess(new SupabaseFriendshipDao(source)),
-                sessionState,
-                new LoadFriendsPresenter(loadFriendsViewModel)));
+            new LoadFriendsController(
+                    new LoadFriendsInteractor(
+                            new SupabaseLoadFriendsDataAccess(new SupabaseFriendshipDao(source)),
+                            sessionState,
+                            new LoadFriendsPresenter(loadFriendsViewModel)));
     expenseView.setLoadFriendsController(loadFriendsController);
     expenseView.setCurrentUserIdSupplier(sessionState::getCurrentUserId);
     friendsView.setLoadFriendsController(loadFriendsController);
 
     expenseView.setAddExpenseController(
-        new AddIndExpenseController(
-            new AddIndExpenseInteractor(
-                expenseDataAccess,
-                sessionState,
-                new AddIndExpensePresenter(addExpenseViewModel),
-                events)));
+            new AddIndExpenseController(
+                    new AddIndExpenseInteractor(
+                            expenseDataAccess,
+                            sessionState,
+                            new AddIndExpensePresenter(addExpenseViewModel),
+                            events)));
     RemoveIndExpenseViewModel removeExpenseViewModel = new RemoveIndExpenseViewModel();
     expenseView.setRemoveExpenseController(
-        new RemoveIndExpenseController(
-            new RemoveIndExpenseInteractor(
-                expenseDataAccess, sessionState,
-                new RemoveIndExpensePresenter(removeExpenseViewModel))),
-        removeExpenseViewModel);
+            new RemoveIndExpenseController(
+                    new RemoveIndExpenseInteractor(
+                            expenseDataAccess, sessionState,
+                            new RemoveIndExpensePresenter(removeExpenseViewModel))),
+            removeExpenseViewModel);
+    UpdateIndExpenseViewModel updateExpenseViewModel = new UpdateIndExpenseViewModel();
+    expenseView.setUpdateExpenseController(
+            new UpdateIndExpenseController(
+                    new UpdateIndExpenseInteractor(
+                            expenseDataAccess, sessionState,
+                            new UpdateIndExpensePresenter(updateExpenseViewModel))),
+            updateExpenseViewModel);
     notificationsView.setExpenseActions((item, userId) -> {
-          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.CONFIRM);
-          events.expenseConfirmed(
-              userId, item.senderId(), item.expenseId(), item.expenseName());
-        },
-        (item, userId) -> {
-          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.DENY);
-          events.expenseDenied(
-              userId, item.senderId(), item.expenseId(), item.expenseName());
-        },
-        (item, userId) -> {
-          expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.PAY);
-          events.expensePaid(
-              userId, item.senderId(), item.expenseId(), item.expenseName(),
-              item.amount(), loginViewModel.getCurrencyType());
-        });
+              expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.CONFIRM);
+              events.expenseConfirmed(
+                      userId, item.senderId(), item.expenseId(), item.expenseName());
+            },
+            (item, userId) -> {
+              expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.DENY);
+              events.expenseDenied(
+                      userId, item.senderId(), item.expenseId(), item.expenseName());
+            },
+            (item, userId) -> {
+              expenseDataAccess.applyExpenseAction(item.id(), userId, ExpenseDataAccess.Action.PAY);
+              events.expensePaid(
+                      userId, item.senderId(), item.expenseId(), item.expenseName(),
+                      item.amount(), loginViewModel.getCurrencyType());
+            });
     return this;
   }
 
