@@ -31,9 +31,9 @@ class ViewDashboardPresenterTest {
     void formatsTotalsAsDollars() {
         presenter.prepareSuccessView(output(4, 10, 6, List.of(), List.of()));
 
-        assertEquals("$4.00", viewModel.getYouOwe());
-        assertEquals("$10.00", viewModel.getOwedToYou());
-        assertEquals("$6.00", viewModel.getNetBalance());
+        assertEquals("$4.00 USD", viewModel.getYouOwe());
+        assertEquals("$10.00 USD", viewModel.getOwedToYou());
+        assertEquals("$6.00 USD", viewModel.getNetBalance());
     }
 
     /** A negative net balance is shown with a minus sign before the $. */
@@ -41,7 +41,7 @@ class ViewDashboardPresenterTest {
     void negativeNetBalanceHasMinusSign() {
         presenter.prepareSuccessView(output(10, 6, -4, List.of(), List.of()));
 
-        assertEquals("-$4.00", viewModel.getNetBalance());
+        assertEquals("-$4.00 USD", viewModel.getNetBalance());
     }
 
     /** A positive friend balance means the friend owes the user. */
@@ -50,7 +50,7 @@ class ViewDashboardPresenterTest {
         presenter.prepareSuccessView(output(0, 6, 6,
                 List.of(new FriendBalance("Jax", 6)), List.of()));
 
-        assertEquals(List.of("Jax owes you $6.00"), viewModel.getBalances());
+        assertEquals(List.of("Jax owes you $6.00 USD"), viewModel.getBalances());
     }
 
     /** A negative friend balance means the user owes the friend. */
@@ -59,7 +59,7 @@ class ViewDashboardPresenterTest {
         presenter.prepareSuccessView(output(12, 0, -12,
                 List.of(new FriendBalance("Mahi", -12)), List.of()));
 
-        assertEquals(List.of("You owe Mahi $12.00"), viewModel.getBalances());
+        assertEquals(List.of("You owe Mahi $12.00 USD"), viewModel.getBalances());
     }
 
     /** A recent expense shows description, amount, payer and date. */
@@ -71,7 +71,7 @@ class ViewDashboardPresenterTest {
                 List.of(), List.of(pizza)));
 
         assertEquals(
-                List.of("Pizza" + DOT + "$20.00" + DOT + "paid by You"
+                List.of("Pizza" + DOT + "$20.00 USD" + DOT + "paid by You"
                         + DOT + "28/11/26"),
                 viewModel.getRecentExpenses());
     }
@@ -83,7 +83,7 @@ class ViewDashboardPresenterTest {
         presenter.prepareSuccessView(output(15, 0, -15,
                 List.of(), List.of(taxi)));
 
-        assertEquals(List.of("Taxi" + DOT + "$30.00" + DOT + "paid by Jax"),
+        assertEquals(List.of("Taxi" + DOT + "$30.00 USD" + DOT + "paid by Jax"),
                 viewModel.getRecentExpenses());
     }
 

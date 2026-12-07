@@ -8,59 +8,136 @@ import org.junit.jupiter.api.Test;
 
 /** Tests the accept-friend-request interactor. */
 class AcceptFriendRequestInteractorTest {
-  /** Updates the friendship and presents success. */
+
   @Test
   void executeUpdatesFriendshipAndPresentsSuccess() {
     InMemoryDataAccess dataAccess = new InMemoryDataAccess();
     RecordingPresenter presenter = new RecordingPresenter();
-    AcceptFriendRequestInteractor interactor =
-        new AcceptFriendRequestInteractor(dataAccess, presenter);
+    UUID notificationId = UUID.randomUUID();
+    UUID requesterId = UUID.randomUUID();
+    UUID receiverId = UUID.randomUUID();
     UUID friendshipId = UUID.randomUUID();
+    dataAccess.result = friendshipId;
 
-    interactor.execute(new AcceptFriendRequestInputData(friendshipId));
+    new AcceptFriendRequestInteractor(dataAccess, presenter)
+        .execute(
+            new AcceptFriendRequestInputData(notificationId, requesterId, receiverId));
 
-    assertEquals(friendshipId, dataAccess.updatedFriendshipId);
+    assertEquals(notificationId, dataAccess.notificationId);
+    assertEquals(requesterId, dataAccess.requesterId);
+    assertEquals(receiverId, dataAccess.receiverId);
     assertEquals(friendshipId, presenter.output.friendshipId());
     assertEquals("ADDED", presenter.output.status());
+    assertNull(presenter.failureMessage);
   }
 
-  /** Rejects input when no friendship id is supplied. */
   @Test
-  void executeRejectsMissingFriendshipId() {
+  void executeRejectsMissingNotificationId() {
+    assertInvalidInput(
+        new AcceptFriendRequestInputData(null, UUID.randomUUID(), UUID.randomUUID()));
+  }
+
+  @Test
+  void executeRejectsMissingRequesterId() {
+    assertInvalidInput(
+        new AcceptFriendRequestInputData(UUID.randomUUID(), null, UUID.randomUUID()));
+  }
+
+  @Test
+  void executeRejectsMissingReceiverId() {
+    assertInvalidInput(
+        new AcceptFriendRequestInputData(UUID.randomUUID(), UUID.randomUUID(), null));
+  }
+
+  private void assertInvalidInput(AcceptFriendRequestInputData input) {
     InMemoryDataAccess dataAccess = new InMemoryDataAccess();
     RecordingPresenter presenter = new RecordingPresenter();
-    AcceptFriendRequestInteractor interactor =
-        new AcceptFriendRequestInteractor(dataAccess, presenter);
 
-    interactor.execute(new AcceptFriendRequestInputData(null));
+    new AcceptFriendRequestInteractor(dataAccess, presenter).execute(input);
 
-    assertNull(dataAccess.updatedFriendshipId);
-    assertEquals("Friendship id is required.", presenter.failureMessage);
+    assertNull(dataAccess.notificationId);
+    assertNull(presenter.output);
+    assertEquals(
+        "Notification id and both user ids are required.", presenter.failureMessage);
   }
 
-  /** Presents persistence failures to the output boundary. */
+  @Test
+  void executeRejectsSelfRequest() {
+    InMemoryDataAccess dataAccess = new InMemoryDataAccess();
+    RecordingPresenter presenter = new RecordingPresenter();
+    UUID userId = UUID.randomUUID();
+
+    new AcceptFriendRequestInteractor(dataAccess, presenter)
+        .execute(new AcceptFriendRequestInputData(UUID.randomUUID(), userId, userId));
+
+    assertNull(dataAccess.notificationId);
+    assertNull(presenter.output);
+    assertEquals("Cannot accept a friend request from yourself.", presenter.failureMessage);
+  }
+
+  @Test
+  void executeRejectsAlreadyHandledRequest() {
+    InMemoryDataAccess dataAccess = new InMemoryDataAccess();
+    RecordingPresenter presenter = new RecordingPresenter();
+    UUID notificationId = UUID.randomUUID();
+
+    new AcceptFriendRequestInteractor(dataAccess, presenter)
+        .execute(
+            new AcceptFriendRequestInputData(
+                notificationId, UUID.randomUUID(), UUID.randomUUID()));
+
+    assertEquals(notificationId, dataAccess.notificationId);
+    assertNull(presenter.output);
+    assertEquals("Friend request was already handled.", presenter.failureMessage);
+  }
+
   @Test
   void executePresentsDataAccessFailure() {
     RecordingPresenter presenter = new RecordingPresenter();
-    AcceptFriendRequestInteractor interactor =
-        new AcceptFriendRequestInteractor(
-            friendshipId -> {
+
+    new AcceptFriendRequestInteractor(
+            (notificationId, requesterId, receiverId) -> {
               throw new IllegalStateException("Database unavailable.");
             },
-            presenter);
+            presenter)
+        .execute(
+            new AcceptFriendRequestInputData(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
 
-    interactor.execute(new AcceptFriendRequestInputData(UUID.randomUUID()));
-
+    assertNull(presenter.output);
     assertEquals("Database unavailable.", presenter.failureMessage);
+  }
+
+  @Test
+  void executePresentsDefaultDataAccessFailure() {
+    RecordingPresenter presenter = new RecordingPresenter();
+
+    new AcceptFriendRequestInteractor(
+            (notificationId, requesterId, receiverId) -> {
+              throw new IllegalStateException();
+            },
+            presenter)
+        .execute(
+            new AcceptFriendRequestInputData(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
+
+    assertNull(presenter.output);
+    assertEquals("Unable to accept friend request.", presenter.failureMessage);
   }
 
   private static class InMemoryDataAccess
       implements AcceptFriendRequestDataAccessInterface {
-    private UUID updatedFriendshipId;
+    private UUID notificationId;
+    private UUID requesterId;
+    private UUID receiverId;
+    private UUID result;
 
     @Override
-    public void updateFriendship(UUID friendshipId) {
-      updatedFriendshipId = friendshipId;
+    public UUID acceptRequest(UUID notificationId, UUID requesterId, UUID receiverId) {
+      this.notificationId = notificationId;
+      this.requesterId = requesterId;
+      this.receiverId = receiverId;
+      return result;
     }
   }
 
